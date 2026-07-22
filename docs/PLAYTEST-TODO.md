@@ -49,6 +49,15 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   - Verify each fires/heals, consumes the item, and that bolt/nuke shots also open
     destructable walls. (Config regenerated so Z/X/C are bound.)
 
+- **Wizard's hand weapon** — the hand psprite (AHNDA0) rises from the bottom while
+  you fire (Ctrl) and lowers after ~0.86s; it's hidden at rest (faithful -- the
+  original lowers handheight to 0). Single frame, no charge/crackle (Abyss is
+  single-shot). Confirm: it rises/lowers right, is centered, and — the important
+  part — lines up at the bottom in BOTH HUD modes (full status bar = screenblocks
+  10, minimal = 11). Uses Cat3D's HAND_X 161 / bar-y 104 / low-y 128; nudge those
+  if it sits too high/low in either mode. (Firing moved from a player-Tick hack to
+  a real Weapon; bolt/nuke item bursts don't raise the hand yet — minor, later.)
+
 ## 🅿️ Parking lot (future phases)
 - **N/W difficulty-selection screen** (menus phase): the original opens with the
   villain offering Novice (N) / Warrior (W) — a start screen (likely in the SHP*

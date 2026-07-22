@@ -30,6 +30,7 @@ class AbyssPlayer : PlayerPawn
         Player.ViewBob 0;                 // no head bob by default (raycaster)
         Player.AttackZOffset 0;           // no vertical aim (flat-plane heritage)
         Player.JumpZ 0;                   // no jumping
+        Player.StartItem "AbyssHand";     // the wizard's-hand weapon (primary fire)
     }
 
     // Head-bob toggle: off = 0 (authentic); on = a moderate 0.5 (gentler than
@@ -45,33 +46,12 @@ class AbyssPlayer : PlayerPawn
             ViewBob = (cv && cv.GetBool()) ? HEADBOB_ON : 0.0;
 
             // Use (space) operates the door we're facing (C4 Operate). Edge-
-            // triggered so a held key opens once.
+            // triggered so a held key opens once. (Primary fire is the AbyssHand
+            // weapon.)
             bool useNow = (player.cmd.buttons & BT_USE) != 0;
             if (useNow && !prevUse)
                 TryUseDoor();
             prevUse = useNow;
-
-            // Primary fire (Ctrl): one magic shot per press (C4 button0down).
-            bool atkNow = (player.cmd.buttons & BT_ATTACK) != 0;
-            if (atkNow && !prevAtk)
-                FireShot();
-            prevAtk = atkNow;
-        }
-    }
-
-    // Spawn a single magic shot ahead of the player (C4 SpawnPShot).
-    bool prevAtk;
-    void FireShot()
-    {
-        // fire from eye level (ViewHeight 32) so shots travel at the crosshair
-        // height and reach eye-level foes like the bat, not along the floor.
-        Vector3 sp = pos + (cos(angle) * (radius + 8), sin(angle) * (radius + 8), 32);
-        let sh = AbyssPShot(Spawn("AbyssPShot", sp, ALLOW_REPLACE));
-        if (sh)
-        {
-            sh.target = self;
-            sh.angle = angle;
-            sh.vel = (cos(angle) * sh.Speed, sin(angle) * sh.Speed, 0);
         }
     }
 

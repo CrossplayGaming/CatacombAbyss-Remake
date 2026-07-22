@@ -5,6 +5,94 @@
 // connected run, opening the way to sealed areas. The bolt/nuke item bursts and
 // the monster roster come in later combat passes.
 
+// The wizard's hand (C4_WIZ_ABS.C handheight + C4_DRAW.C DrawHand). A weapon
+// psprite that rests hidden below the view and rises while you fire, then lowers
+// after a pause. Abyss is single-shot with one hand frame (no charge/crackle,
+// unlike Cat3D). Firing casts one AbyssPShot per press. Both HUD modes are
+// handled by choosing the raised-hand y from screenblocks (Cat3D's trick).
+class AbyssHand : Weapon
+{
+    double handHeight;
+    int lastFire;
+    const MAXHH = 72;                 // MAXHANDHEIGHT
+    // 70Hz -> 35Hz: raise tics<<2 (=8/tic), lower tics<<1 (=4/tic), linger
+    // HANDPAUSE 60 orig tics (=30 here, ~0.86s) before lowering.
+    const HAND_RISE = 8;
+    const HAND_FALL = 4;
+    const HANDPAUSE = 30;
+    const HAND_X = 161;               // centre the hand in the view (Cat3D value)
+    // psprite-y of the fully-raised hand differs by view size: the weapon layer's
+    // floor is the status-bar top in the full HUD (screenblocks <= 10) vs the
+    // screen bottom in the minimal/none HUD (>= 11), so the wrist reaches a lower
+    // y there. At rest (handHeight 0) the hand sits at fullY+MAXHH, off-screen.
+    const HAND_FULL_BAR = 104;
+    const HAND_FULL_LOW = 128;
+
+    Default
+    {
+        Weapon.SlotNumber 1;
+        Weapon.AmmoUse 0;
+        Weapon.AmmoGive 0;
+        +WEAPON.NOAUTOFIRE
+        +WEAPON.AMMO_OPTIONAL
+        +WEAPON.NOALERT
+    }
+
+    // slide the hand psprite for the current handHeight, choosing the y by HUD
+    action void A_ShowHand()
+    {
+        int sb = 10;
+        let cv = CVar.FindCVar("screenblocks");
+        if (cv) sb = cv.GetInt();
+        double fullY = (sb >= 11) ? HAND_FULL_LOW : HAND_FULL_BAR;
+        let psp = player.GetPSprite(PSP_WEAPON);
+        if (psp) psp.alpha = invoker.handHeight > 0 ? 1.0 : 0.0;   // gone when lowered
+        A_WeaponOffset(HAND_X, fullY + (MAXHH - invoker.handHeight));
+    }
+    // hide the hand during weapon raise/lower so it doesn't drift in from a corner
+    action void A_HideHand()
+    {
+        invoker.handHeight = 0;
+        let psp = player.GetPSprite(PSP_WEAPON);
+        if (psp) psp.alpha = 0.0;
+    }
+    action void A_HandRise()
+    {
+        invoker.handHeight = min(invoker.handHeight + HAND_RISE, double(MAXHH));
+        invoker.lastFire = level.maptime;
+        A_ShowHand();
+    }
+    action void A_HandIdle()
+    {
+        if (level.maptime > invoker.lastFire + HANDPAUSE)
+            invoker.handHeight = max(invoker.handHeight - HAND_FALL, 0.0);
+        A_ShowHand();
+    }
+
+    States
+    {
+    Ready:
+        AHND A 1 { A_WeaponReady(WRF_NOBOB); A_HandIdle(); }
+        loop;
+    Deselect:
+        TNT1 A 1 { A_HideHand(); A_Lower(100); }
+        loop;
+    Select:
+        TNT1 A 1 { A_HideHand(); A_Raise(100); }
+        loop;
+    Fire:
+        AHND A 1
+        {
+            A_HandRise();
+            A_FireProjectile("AbyssPShot", 0, false, 0, 0, FPF_NOAUTOAIM);
+        }
+    Hold:                             // keep the hand up while fire is held (fires
+        AHND A 2 A_HandRise();        // once per press -- NOAUTOFIRE)
+        AHND A 0 A_JumpIf(player.cmd.buttons & BT_ATTACK, "Hold");
+        goto Ready;
+    }
+}
+
 // SHOTSPEED 10000 fixed/tic @70Hz = ~9.8 u/tic -> ~19.5 @35Hz. SHOTDAMAGE = 1.
 class AbyssPShot : Actor
 {
