@@ -50,6 +50,26 @@ class AbyssPlayer : PlayerPawn
             if (useNow && !prevUse)
                 TryUseDoor();
             prevUse = useNow;
+
+            // Primary fire (Ctrl): one magic shot per press (C4 button0down).
+            bool atkNow = (player.cmd.buttons & BT_ATTACK) != 0;
+            if (atkNow && !prevAtk)
+                FireShot();
+            prevAtk = atkNow;
+        }
+    }
+
+    // Spawn a single magic shot ahead of the player (C4 SpawnPShot).
+    bool prevAtk;
+    void FireShot()
+    {
+        Vector3 sp = pos + (cos(angle) * (radius + 8), sin(angle) * (radius + 8), 20);
+        let sh = AbyssPShot(Spawn("AbyssPShot", sp, ALLOW_REPLACE));
+        if (sh)
+        {
+            sh.target = self;
+            sh.angle = angle;
+            sh.vel = (cos(angle) * sh.Speed, sin(angle) * sh.Speed, 0);
         }
     }
 

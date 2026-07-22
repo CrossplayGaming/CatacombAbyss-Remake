@@ -1,0 +1,98 @@
+// Catacomb Abyss combat: the player's magic shot (C4_WIZ_ABS.C Shoot/SpawnPShot)
+// and the removable walls it blasts open (ExplodeWall). Primary fire spawns one
+// AbyssPShot per press (FireShot in player.zs). The shot flies fast, damages what
+// it hits, and — when it strikes a removable wall — dissolves that wall and the
+// connected run, opening the way to sealed areas. The bolt/nuke item bursts and
+// the monster roster come in later combat passes.
+
+// SHOTSPEED 10000 fixed/tic @70Hz = ~9.8 u/tic -> ~19.5 @35Hz. SHOTDAMAGE = 1.
+class AbyssPShot : Actor
+{
+    Default
+    {
+        Radius 6;
+        Height 6;
+        Speed 20;
+        Damage 1;
+        Projectile;                 // +MISSILE +NOGRAVITY +DROPOFF, dies on impact
+        +ZDOOMTRANS
+        RenderStyle "Add";
+        Alpha 1.0;
+        SeeSound "";
+        DeathSound "";
+    }
+    States
+    {
+    Spawn:
+        PSHT AB 4;
+        loop;
+    Death:
+        PEXP A 7 { DissolveNearbyWall(); }
+        PEXP BC 7;
+        stop;
+    }
+
+    // If we died against a removable wall, dissolve it. The shot dies right at the
+    // wall face; the AbyssExpWall marker sits at that tile's centre (~32u ahead),
+    // so a short search only catches the wall actually hit.
+    void DissolveNearbyWall()
+    {
+        AbyssExpWall best = null;
+        double bd = 56.0;
+        let it = ThinkerIterator.Create("AbyssExpWall");
+        Actor a;
+        while (a = Actor(it.Next()))
+        {
+            double d = Distance2D(a);
+            if (d < bd) { bd = d; best = AbyssExpWall(a); }
+        }
+        if (best)
+            best.Dissolve();
+    }
+}
+
+// The wall-crumble burst: the shot explosion sprites played at a destroyed wall
+// tile, mid-height, so a removed wall bursts apart instead of blinking out.
+class AbyssWallBoom : Actor
+{
+    Default
+    {
+        +NOBLOCKMAP
+        +NOGRAVITY
+        +NOCLIP
+        +DONTSPLASH
+        RenderStyle "Add";
+    }
+    States { Spawn: PEXP ABC 6; stop; }
+}
+
+// Invisible marker at a removable-wall tile. A shot dissolves this tile's sector
+// and floods the dissolve through the connected run of removable walls (C4
+// ExplodeWall -> RemoveWalls clears the contiguous same-coded walls).
+class AbyssExpWall : AbyssOpenable
+{
+    bool dissolved;
+
+    void Dissolve()
+    {
+        if (dissolved)
+            return;
+        dissolved = true;
+        Spawn("AbyssWallBoom", (pos.x, pos.y, 32), ALLOW_REPLACE);   // crumble burst
+        OpenSector();
+        // flood to adjacent removable walls (within one tile) before we go
+        Array<AbyssExpWall> run;
+        let it = ThinkerIterator.Create("AbyssExpWall");
+        Actor a;
+        while (a = Actor(it.Next()))
+        {
+            let e = AbyssExpWall(a);
+            if (e != self && !e.dissolved && Distance2D(e) < 72)
+                run.push(e);
+        }
+        for (int i = 0; i < run.Size(); i++)
+            if (run[i])
+                run[i].Dissolve();
+        Destroy();
+    }
+}

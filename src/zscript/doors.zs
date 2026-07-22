@@ -9,7 +9,10 @@
 // tiles are solid walls; operating one changes level. The player's Use press
 // drives TryUseDoor() in player.zs, which calls into here.
 
-class AbyssDoor : Actor
+// Shared base for the invisible tile markers (doors, removable walls). Holds the
+// "dissolve this tile's sector" routine: clear the door/wall mid-texture on every
+// two-sided line of the sector and unblock them, turning it into open floor.
+class AbyssOpenable : Actor
 {
     Default
     {
@@ -20,6 +23,29 @@ class AbyssDoor : Actor
     }
     States { Spawn: TNT1 A -1; stop; }
 
+    void OpenSector()
+    {
+        Sector sec = Level.PointInSector(pos.xy);
+        if (!sec)
+            return;
+        TextureID none;                             // null id = no texture
+        for (int i = 0; i < sec.lines.Size(); i++)
+        {
+            Line ln = sec.lines[i];
+            if (!ln.backsector)
+                continue;                           // frame wall — keep
+            ln.sidedef[0].SetTexture(Side.mid, none);
+            if (ln.sidedef[1])
+                ln.sidedef[1].SetTexture(Side.mid, none);
+            ln.flags &= ~Line.ML_BLOCKING;
+            ln.flags &= ~Line.ML_BLOCKEVERYTHING;
+            ln.flags &= ~Line.ML_BLOCKPROJECTILE;
+        }
+    }
+}
+
+class AbyssDoor : AbyssOpenable
+{
     // behavior codes (must match convert_udmf DOOR_CODE)
     const B_OPEN = 0;
     const B_WARP = 1;
@@ -72,28 +98,5 @@ class AbyssDoor : Actor
             return true;
         }
         return false;   // expwall: opened by shooting (combat phase), not use
-    }
-
-    // "Remove" the door tile: clear the door mid-texture on every two-sided line
-    // of this door's sector and unblock them, so it becomes open floor. One-sided
-    // walls (the door frame) are left intact.
-    void OpenSector()
-    {
-        Sector sec = Level.PointInSector(pos.xy);
-        if (!sec)
-            return;
-        TextureID none;                             // null id = no texture
-        for (int i = 0; i < sec.lines.Size(); i++)
-        {
-            Line ln = sec.lines[i];
-            if (!ln.backsector)
-                continue;                           // frame wall — keep
-            ln.sidedef[0].SetTexture(Side.mid, none);
-            if (ln.sidedef[1])
-                ln.sidedef[1].SetTexture(Side.mid, none);
-            ln.flags &= ~Line.ML_BLOCKING;
-            ln.flags &= ~Line.ML_BLOCKEVERYTHING;
-            ln.flags &= ~Line.ML_BLOCKPROJECTILE;
-        }
     }
 }

@@ -96,4 +96,5 @@ DoomEdNums
     20033 = "AbyssGemY"
     20034 = "AbyssGemP"
     20040 = "AbyssDoor"
+    20041 = "AbyssExpWall"
 }

@@ -20,8 +20,8 @@ from PIL import Image
 ROOT = Path(__file__).parent.parent
 OUT = ROOT / "build" / "assets" / "sprites"
 
-# EGAGRAPH chunk -> (sprite base [4 chars], frame letter). rotation is always 0;
-# every pickup anchors bottom-centre. Bolt/nuke/gems animate (multiple frames).
+# EGAGRAPH chunk -> (sprite base [4 chars], frame letter). rotation is always 0.
+# Pickups anchor bottom-centre; projectiles/effects (CENTER) anchor centre.
 SPRITE_MAP = {
     113: ("BOLT", "A"), 114: ("BOLT", "B"), 115: ("BOLT", "C"),   # bolt ammo
     116: ("NUKE", "A"), 117: ("NUKE", "B"), 118: ("NUKE", "C"),   # nuke ammo
@@ -36,7 +36,10 @@ SPRITE_MAP = {
     139: ("SCRL", "A"),                                           # scroll
     140: ("CHST", "A"),                                           # treasure chest
     141: ("RKY2", "A"),                                           # second red key
+    142: ("PSHT", "A"), 143: ("PSHT", "B"),                       # player shot
+    144: ("PEXP", "A"), 145: ("PEXP", "B"), 146: ("PEXP", "C"),   # shot explosion
 }
+CENTER = {"PSHT", "PEXP"}                                         # centre-anchored
 
 
 def write_png(path, img, cx, cy):
@@ -65,7 +68,8 @@ def main():
     for cnum, (base, frame) in SPRITE_MAP.items():
         img = decode(chunk, pt, cnum, True)     # magenta -> transparent
         w, h = img.size
-        write_png(OUT / f"{base}{frame}0.png", img, w // 2, h)   # bottom-centre
+        cy = h // 2 if base in CENTER else h     # centre vs bottom-centre anchor
+        write_png(OUT / f"{base}{frame}0.png", img, w // 2, cy)
         n += 1
     print(f"item sprites: {n} -> {OUT}")
 

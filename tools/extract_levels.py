@@ -28,9 +28,25 @@ OUT = ROOT / "build" / "levels"
 # (the "spot" code) and, for non-steel doors, the high byte one tile below.
 DOOR_TILES = {1, 18, 19, 24, 25, 26, 27, 36, 51, 54, 56}
 VICTORY_TILE = 28
-# steel gates embed their key colour (keyspot is 1-based: 1=red 2=yellow 3=green
-# 4=blue; 0 = no key). 24=blue,25=red,26=yellow,27=(hot)yellow per the source.
-GATE_KEY = {24: 4, 25: 1, 26: 2, 27: 2}
+
+# Key requirement, exactly as C4_WIZ.C does it:
+#   if TILE_FLAGS(tile) & tf_EMBEDDED_KEY_COLOR: keyspot = GATE_KEY_COLOR(tile)
+#   else:                                        keyspot = plane2[below] >> 8
+# TILE_FLAGS reads the map header's tile-info (tinf); ID_HEADS.H / MAPSABS.H:
+#   tf_EMBEDDED_KEY_COLOR = 0x04;  GATE_KEY_COLOR = flags >> 4 (high nibble);
+#   FLAGS = ANIM(402) + NUMTILE16(216) into the whole header buffer. Our tileinfo
+#   tail starts at file offset 402 (right at ANIM), so FLAGS is NUMTILE16 into it.
+# Verified against the real data: steel gates 24-27 (and 36/51/54/56) are NOT
+# embedded -> plane2-below; wooden doors 18/19 ARE embedded with key=none.
+TF_EMBEDDED_KEY = 0x04
+FLAGS_REL = 216                                  # NUMTILE16, offset into tileinfo
+
+
+def tile_flags(tileinfo, tile):
+    i = FLAGS_REL + tile
+    return tileinfo[i] if 0 <= i < len(tileinfo) else 0
+
+
 # plane2 high-byte operation codes (DEF_ABS.H)
 NEXT_LEVEL_CODE, REMOVE_DOOR_CODE, CANT_OPEN_CODE, EXP_WALL_CODE = 0xFF, 0xFE, 0xFD, 0xFC
 
@@ -48,7 +64,20 @@ def door_behavior(spot):
     return "warp", spot                       # any other value = warp to level spot
 
 
-def extract_doors(plane0, plane2, width, height):
+def extract_expwalls(plane0, plane2, width, height):
+    """Removable/secret walls: solid tiles whose plane2 high byte is EXP_WALL_CODE.
+    They look like normal walls but dissolve when a shot hits them (C4 ExplodeWall),
+    opening the way to walled-off areas (keys, rooms). Value = their normal wall
+    tile so they render identically to the surrounding wall."""
+    out = []
+    n = width * height
+    for idx in range(n):
+        if (plane2[idx] >> 8) == EXP_WALL_CODE and wall_meaning(plane0[idx]) is not None:
+            out.append({"x": idx % width, "y": idx // width, "tile": plane0[idx]})
+    return out
+
+
+def extract_doors(plane0, plane2, width, height, tileinfo):
     doors = []
     n = width * height
     for idx in range(n):
@@ -61,11 +90,15 @@ def extract_doors(plane0, plane2, width, height):
         if v0 not in DOOR_TILES:
             continue
         spot = plane2[idx] >> 8
-        if v0 in GATE_KEY:
-            keyspot = GATE_KEY[v0]
+        # key requirement — C4_WIZ.C branch, verbatim
+        f = tile_flags(tileinfo, v0)
+        if f & TF_EMBEDDED_KEY:
+            keyspot = f >> 4                        # GATE_KEY_COLOR (high nibble)
         else:
             below = idx + width
             keyspot = (plane2[below] >> 8) if below < n else 0
+        if not 0 <= keyspot <= 4:                   # guard against stray codes
+            keyspot = 0
         behavior, target = door_behavior(spot)
         doors.append({"x": x, "y": y, "tile": v0, "spot": spot,
                       "behavior": behavior, "target": target, "keyspot": keyspot})
@@ -116,7 +149,8 @@ def main():
             m = dict(m)
             m.update(x=idx % width, y=idx // width, value=v)
             objects.append(m)
-        doors = extract_doors(plane0, plane2, width, height)
+        doors = extract_doors(plane0, plane2, width, height, tileinfo)
+        expwalls = extract_expwalls(plane0, plane2, width, height)
 
         data = {
             "map": mapnum, "name": name, "width": width, "height": height,
@@ -125,6 +159,7 @@ def main():
             "decoded": [None if m is None else m for m in decoded],
             "objects": objects,
             "doors": doors,
+            "expwalls": expwalls,
         }
         (OUT / f"MAP{mapnum:02d}.json").write_text(json.dumps(data))
         mons = sum(1 for o in objects if o["kind"] == "monster")

@@ -60,9 +60,10 @@ _AW = json.loads((Path(__file__).parent.parent / "build" / "abyss_walls.json")
                                    / "abyss_walls.json").is_file() else {}
 
 
-# AbyssDoor thing DoomEd number (keep in sync with MAPINFO DoomEdNums) and the
-# behavior codes handed to the ZScript door handler via the thing's args.
+# AbyssDoor / AbyssExpWall thing DoomEd numbers (keep in sync with MAPINFO
+# DoomEdNums) and the behavior codes handed to the ZScript door handler.
 DOOR_ED = 20040
+EXPWALL_ED = 20041
 DOOR_CODE = {"open": 0, "warp": 1, "warp_next": 2, "blocked": 3,
              "victory": 4, "expwall": 5}
 
@@ -80,37 +81,37 @@ def wall_texture(v, light):
     return "AW000"                                   # fallback (unmapped tile)
 
 
-def cell_kind(walls, w, h, x, y, door_at):
+def cell_kind(walls, w, h, x, y, open_set):
     if not (0 <= x < w and 0 <= y < h):
         return "solid"
-    d = door_at.get((x, y))
-    if d and d["behavior"] == "open":
-        return "door"                # openable: its own passable sector
+    if (x, y) in open_set:
+        return "door"                # passable openable: open door OR removable wall
     v = walls[y * w + x]
-    # a warp/blocked/victory door tile is a solid wall (you never walk through);
-    # its interaction rides on the AbyssDoor thing placed at the tile.
-    if wall_meaning(v) is None and not d:
+    # warp/blocked/victory doors are solid walls (you never walk through); their
+    # interaction rides on the AbyssDoor thing placed at the tile.
+    if wall_meaning(v) is None:
         return "floor"
     return "solid"
 
 
-# open doors become their own passable sectors with a door mid-texture that the
-# ZScript clears on use; floor is walkable; solid is a one-sided wall.
+# open doors and removable walls become their own passable sectors with a
+# dissolvable mid-texture (cleared on use / on being shot); floor is walkable;
+# solid is a one-sided wall.
 _OPENABLE = ("door",)
 
 
-def reachable(walls, w, h, start, door_at):
-    """Flood through floor + open-door tiles so rooms behind an opened door are
-    modelled. Returns (floor cells, open-door cells)."""
+def reachable(walls, w, h, start, open_set):
+    """Flood through floor + openable tiles (open doors, removable walls) so rooms
+    behind them are modelled. Returns (floor cells, openable cells)."""
     floor, openable, seen = set(), set(), {start}
     stack = [start]
     while stack:
         x, y = stack.pop()
-        k = cell_kind(walls, w, h, x, y, door_at)
+        k = cell_kind(walls, w, h, x, y, open_set)
         (floor if k == "floor" else openable).add((x, y))
         for nx, ny in ((x+1, y), (x-1, y), (x, y+1), (x, y-1)):
             if ((nx, ny) not in seen
-                    and cell_kind(walls, w, h, nx, ny, door_at) in ("floor",) + _OPENABLE):
+                    and cell_kind(walls, w, h, nx, ny, open_set) in ("floor",) + _OPENABLE):
                 seen.add((nx, ny))
                 stack.append((nx, ny))
     return floor, openable
@@ -126,13 +127,18 @@ def convert(level: dict, idx: int) -> str:
     w, h = level["width"], level["height"]
     walls = level["walls"]
     door_at = {(d["x"], d["y"]): d for d in level.get("doors", [])}
+    expwall_set = {(e["x"], e["y"]) for e in level.get("expwalls", [])}
+    # passable openables: open doors + removable walls (both are solid-looking
+    # until triggered, then dissolve). Removable walls win if a tile is both.
+    open_set = expwall_set | {(x, y) for (x, y), d in door_at.items()
+                              if d["behavior"] == "open" and (x, y) not in expwall_set}
     start = next(((o["x"], o["y"]) for o in level["objects"]
                   if o["kind"] == "player_start"), None)
     if start is None:
         start = next((x, y) for y in range(h) for x in range(w)
-                     if cell_kind(walls, w, h, x, y, door_at) == "floor")
-    floor, openable = reachable(walls, w, h, start, door_at)
-    # open-door cell -> sector index (0 = floor; 1..N = open doors)
+                     if cell_kind(walls, w, h, x, y, open_set) == "floor")
+    floor, openable = reachable(walls, w, h, start, open_set)
+    # openable cell -> sector index (0 = floor; 1..N = open doors / removable walls)
     sec_index = {tile: i + 1 for i, tile in enumerate(sorted(openable))}
 
     def sector_of(x, y):
@@ -158,7 +164,7 @@ def convert(level: dict, idx: int) -> str:
         here = sector_of(x, y)
         for d, dx, dy, light in _EDGES:
             nx, ny = x + dx, y + dy
-            nk = cell_kind(walls, w, h, nx, ny, door_at)
+            nk = cell_kind(walls, w, h, nx, ny, open_set)
             (a, b) = edge_v(x, y, d)
             if nk in ("floor",) + _OPENABLE:
                 nsec = sector_of(nx, ny)
@@ -245,7 +251,10 @@ def convert(level: dict, idx: int) -> str:
 
     # doors: one AbyssDoor thing per operable tile, carrying its behavior/key/
     # warp target in the thing args (arg0=keyspot, arg1=code, arg2=target map).
+    # expwall-behavior door tiles are handled as removable walls below instead.
     for dr in level.get("doors", []):
+        if dr["behavior"] == "expwall" or (dr["x"], dr["y"]) in expwall_set:
+            continue
         code = DOOR_CODE[dr["behavior"]]
         if dr["behavior"] == "warp":                # Abyss level index -> engine map
             target = max(1, min(23, dr["target"] + 1))
@@ -256,6 +265,15 @@ def convert(level: dict, idx: int) -> str:
         dx, dy = dr["x"] * T + T // 2, (h - dr["y"]) * T - T // 2
         out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {DOOR_ED}; '
                    f'arg0 = {dr["keyspot"]}; arg1 = {code}; arg2 = {target}; '
+                   'skill1 = true; skill2 = true; skill3 = true; '
+                   'skill4 = true; skill5 = true; single = true; '
+                   'coop = true; dm = true; }')
+
+    # removable walls: an AbyssExpWall marker at each; the ZScript dissolves its
+    # sector (and the connected run) when a shot hits it.
+    for e in level.get("expwalls", []):
+        dx, dy = e["x"] * T + T // 2, (h - e["y"]) * T - T // 2
+        out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {EXPWALL_ED}; '
                    'skill1 = true; skill2 = true; skill3 = true; '
                    'skill4 = true; skill5 = true; single = true; '
                    'coop = true; dm = true; }')
