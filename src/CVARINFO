@@ -1,2 +1,5 @@
 // HUD panel scale — tune live in the console, e.g.  abyss_hudscale 0.6
 user float abyss_hudscale = 0.66;
+
+// Head bob: off by default (authentic flat-raycaster feel); on = gentle bob.
+user bool abyss_headbob = false;

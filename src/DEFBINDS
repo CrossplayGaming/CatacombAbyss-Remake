@@ -1,0 +1,26 @@
+/* Catacomb Abyss default controls.
+   Authentic scheme on the arrow keys (turn + walk); WASD adds modern strafing,
+   on by default. Alt = strafe modifier, Shift = run, Ctrl = fire (charge-
+   release, combat phase). Seeds a fresh config only; existing configs keep the
+   user's binds. */
+
+uparrow +forward
+downarrow +back
+leftarrow +left
+rightarrow +right
+
+w +forward
+s +back
+a +moveleft
+d +moveright
+
+alt +strafe
+shift +speed
+ctrl +attack
+space +use
+
+// HUD detail: + shrinks the panel (full -> minimal -> none), - grows it
+equals sizeup
+kp+ sizeup
+minus sizedown
+kp- sizedown

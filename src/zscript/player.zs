@@ -1,24 +1,94 @@
-// The player: the high wizard (shared with Cat3D's ControlMovement heritage —
-// flat turn rate, no inertia, Alt strafes, Shift runs). Phase-2 skeleton keeps
-// this minimal; combat (charge-release bolt + zapper + xterminator) and the
-// bottom-bar HUD land in later phases.
+// The player: the high wizard. Movement matches Catacomb Abyss's ControlMovement
+// (C4_WIZ_ABS.C) exactly — a flat turn rate with NO acceleration ramp, instant
+// start/stop (no inertia), forward == back speed, Alt strafes, Shift runs.
+//
+// One thing differs from Cat3D: in Abyss, holding run speeds up ONLY the turn
+// rate (walk 1 deg/tic, run 3 deg/tic @70Hz), NOT the move speed — forward/back/
+// strafe are always PLAYERSPEED (RUNSPEED is defined but unused here). Combat
+// (charge-release bolt) lands in a later phase.
 class AbyssPlayer : PlayerPawn
 {
+    // Original rates (70 Hz): turn = 1 deg/tic walking, 3 running; move =
+    // PLAYERSPEED 5120 fixed/tic = 5.0 map units/tic (RUNSPEED unused). GZDoom
+    // ticks at 35 Hz, so per-tic values double to keep the same units/second.
+    const TURN_WALK = 2.0;    // 70 deg/s
+    const TURN_RUN  = 6.0;    // 210 deg/s (3x walk)
+    const MOVE      = 10.0;   // 350 u/s — same walking or running
+    const MOUSE_TURN_CAP = 8.0;   // clamp for mouse-only turning
+
     Default
     {
-        Health 100;
+        Health 100;                       // MAXBODY (DEF_ABS.H)
         Radius 18;
         Height 56;
         Mass 100;
-        Speed 1;
         Player.DisplayName "Wizard";
         Player.MaxHealth 100;
-        Player.ForwardMove 1.0;           // explicit so walking works pre-combat
-        Player.SideMove 1.0;
-        Player.ViewHeight 32;             // mid-wall camera (raycaster heritage)
-        Player.ViewBob 0;                 // no head bob by default
-        Player.AttackZOffset 0;
-        Player.JumpZ 0;                   // no jumping (flat raycaster heritage)
+        // Faithful view: the original horizon bisects the 64-tall walls, so the
+        // camera sits at mid-wall height (32), not GZDoom's default 41.
+        Player.ViewHeight 32;
+        Player.ViewBob 0;                 // no head bob by default (raycaster)
+        Player.AttackZOffset 0;           // no vertical aim (flat-plane heritage)
+        Player.JumpZ 0;                   // no jumping
+    }
+
+    // Head-bob toggle: off = 0 (authentic); on = a moderate 0.5 (gentler than
+    // Doom's full 1.0). ViewBob is a live field.
+    const HEADBOB_ON = 0.5;
+    override void Tick()
+    {
+        Super.Tick();
+        if (player)
+        {
+            let cv = CVar.GetCVar("abyss_headbob", player);
+            ViewBob = (cv && cv.GetBool()) ? HEADBOB_ON : 0.0;
+        }
+    }
+
+    // Replace Doom's movement wholesale: this is what removes the keyboard
+    // turn-acceleration ramp (SLOWTURNTICS) and the reverse-speed penalty, and
+    // matches Abyss's constant move speed with a run-only turn boost.
+    override void MovePlayer()
+    {
+        let cmd = player.cmd;
+        if (player.playerstate != PST_LIVE || health <= 0
+            || reactiontime > 0)          // frozen (e.g. teleport settle)
+            return;
+
+        bool run       = (cmd.buttons & BT_SPEED) != 0;      // Shift
+        bool strafeMod = (cmd.buttons & BT_STRAFE) != 0;     // Alt
+        double turnRate = run ? TURN_RUN : TURN_WALK;        // run speeds turning
+        double speed    = MOVE;                              // ...but not moving
+
+        // --- turning: constant rate from the raw keys (no accel ramp) ---
+        double turn = 0;
+        if (!strafeMod)
+        {
+            if (cmd.buttons & BT_LEFT)  turn += turnRate;
+            if (cmd.buttons & BT_RIGHT) turn -= turnRate;
+        }
+        if (turn == 0)   // no turn key held -> allow proportional mouse turn
+        {
+            double m = cmd.yaw * (360.0 / 65536.0);
+            turn = clamp(m, -MOUSE_TURN_CAP, MOUSE_TURN_CAP);
+        }
+        if (turn != 0)
+            A_SetAngle(Angle + turn, SPF_INTERPOLATE);
+
+        // --- movement: instant, no inertia; forward == back; Alt/WASD strafe ---
+        double fwd = 0, side = 0;
+        if (cmd.buttons & BT_FORWARD) fwd += speed;
+        if (cmd.buttons & BT_BACK)    fwd -= speed;
+        if (cmd.buttons & BT_MOVERIGHT) side += speed;   // WASD 'D'
+        if (cmd.buttons & BT_MOVELEFT)  side -= speed;   // WASD 'A'
+        if (strafeMod)                                   // Alt makes arrows strafe
+        {
+            if (cmd.buttons & BT_RIGHT) side += speed;
+            if (cmd.buttons & BT_LEFT)  side -= speed;
+        }
+
+        Vel.xy = (Cos(Angle), Sin(Angle)) * fwd
+               + (Cos(Angle - 90), Sin(Angle - 90)) * side;
     }
 
     States
