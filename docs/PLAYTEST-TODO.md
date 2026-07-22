@@ -17,11 +17,20 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
 - **Monsters (11 of 13)** — never hand-tested. Melee: zombie, spook, bat, orc,
   troll, skeleton, demon, red demon. Ranged: eye (dmg1), mage (dmg2). Boss:
   Grelminar in Nemesis Haunt/MAP16 (skull shot, dmg 25, HP 100). Watch for:
-  - AI feel/pacing (chase, attack timing, shooter cadence + projectile aim).
-  - Difficulty pacing on Normal (counts corrected, but is it fun?).
-  - The 1-damage tap-fire vs high-HP foes (demons/boss = 50-100 hits) — likely
-    feels weak; intended answer is wiring the bolt/nuke item bursts (not yet done).
-  - Spook (translucent, fades on death), bat/eye (flying), boss death anim.
+  - **Difficulty (reworked to match the original):** two levels, Novice/Warrior.
+    Novice = monster HP÷4, Warrior = full HP; SAME monsters on both. Verify the
+    ~1-shot (Novice) vs ~4-5-shot (Warrior) kill on first-level foes. Launch with
+    `+skill 1` (Novice) or `+skill 2` (Warrior); default is Warrior.
+  - **Monsters now hunt from spawn** (were waiting on line-of-sight; the original
+    starts them active). Confirm they actually advance on you.
+  - **Zombies crawl out of the ground** when you get within ~3.5 tiles (were
+    invisible/dormant and never appeared). Confirm the emergence triggers + looks
+    right, and the trigger range feels right.
+  - **Bat height** — raised to hover ~eye level (was flying along the floor).
+    Confirm the height (SetZ +28) looks right; easy to tune.
+  - **Bat death** — now vanishes after its 2 death frames (was leaving a floating
+    corpse). Confirm no lingering debris.
+  - AI feel/pacing generally; shooter cadence + projectile aim; boss death anim.
   - Still deferred (2 special-spawn foes): wet man (submerge→peek→rise→attack→
     sink cycle), wall skeleton (emerges from a WALL_SKELETON_CODE wall). Left
     gated off until testable by hand — too state-machine-heavy to build blind.
@@ -34,6 +43,10 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
     destructable walls. (Config regenerated so Z/X/C are bound.)
 
 ## 🅿️ Parking lot (future phases)
+- **N/W difficulty-selection screen** (menus phase): the original opens with the
+  villain offering Novice (N) / Warrior (W) — a start screen (likely in the SHP*
+  assets). The two skills exist now; this is just the front-end to pick between
+  them (currently chosen via +skill / the default).
 - **"Original Feel" mode** (revisit when building the menus): a toggle bundling
   software renderer + low-res chunky scaling + 4:3 pixel stretch + original FOV +
   low fps cap + no texture filtering + bordered view window. Mostly a CVar bundle;

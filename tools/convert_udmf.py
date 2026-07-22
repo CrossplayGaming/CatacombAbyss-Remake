@@ -40,10 +40,11 @@ MONSTER_ED = {"orc": 20023, "troll": 20022, "bat": 20025, "demon": 20026,
 # until their classes land (add each type here as it is implemented).
 IMPLEMENTED_MONSTERS = {"zombie", "spook", "bat", "orc", "troll", "skeleton",
                         "demon", "reddemon", "eye", "mage", "grelminar"}
-# ScanInfoPlane difficulty gating -> UDMF skill flags (skill1=easy, 2=normal,
-# 3=hard). 'easy' spawns spawn on all skills; 'normal' on normal+hard; 'hard'
-# on hard only; nemesis always.
-DIFF_SKILLS = {"easy": (1, 2, 3), "normal": (2, 3), "hard": (3,)}
+# The real game always runs at gd_Normal (GameLoop), so easy-band + normal-band
+# monsters spawn and the hard band never does -- on BOTH difficulties (Novice
+# spawnfilter 1, Warrior 2; difficulty only scales HP). So easy/normal -> both
+# skill flags, hard -> not placed.
+DIFF_SKILLS = {"easy": (1, 2), "normal": (1, 2), "hard": ()}
 
 # bonus item -> DoomEd number (MAPINFO). Scrolls (scroll1..8) -> 20012..20019.
 BONUS_ED = {"bolt": 20005, "nuke": 20006, "potion": 20007, "rkey": 20008,
@@ -234,9 +235,10 @@ def convert(level: dict, idx: int) -> str:
             ed = MONSTER_ED.get(o["type"])
             if ed is None or o["type"] not in IMPLEMENTED_MONSTERS:
                 continue
+            skills = DIFF_SKILLS[o["diff"]]
+            if not skills:
+                continue                    # hard-band never spawns (game = gd_Normal)
             dx, dy = o["x"] * T + T // 2, (h - o["y"]) * T - T // 2
-            # nemesis (boss) always present; others gated by difficulty
-            skills = (1, 2, 3) if o["type"] == "nemesis" else DIFF_SKILLS[o["diff"]]
             flags = " ".join(f"skill{s} = true;" for s in skills)
             out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {ed}; {flags} '
                        'single = true; coop = true; dm = true; }')

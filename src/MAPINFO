@@ -13,25 +13,25 @@ gameinfo
     quitmessages = "NEMESIS AWAITS BEYOND THE ABYSS."
 }
 
-// Catacomb Abyss has three difficulty levels (like Cat3D). Named per the
-// original (ID_US new-game buttons). SpawnFilter is numeric so each skill
-// checks the matching skillN thing flag by position.
+// Two difficulties, offered by the villain at the start (the original launcher
+// passes EASYMODEON). Per EasyHitPoints() in C4_ACT1.C, difficulty only scales
+// monster HP: Novice = HP/4, Warrior = full HP. Both spawn the SAME monsters --
+// the game runs at gd_Normal internally (GameLoop: difficulty = restartgame,
+// default gd_Normal), so the easy + normal spawn bands appear and the hard band
+// never does, regardless of Novice/Warrior. MonsterHealth applies the /4.
 clearskills
-skill easy
+skill novice
 {
-    Name = "Easy"
+    Name = "Novice"
     SpawnFilter = 1
+    MonsterHealth = 0.25
 }
-skill normal
+skill warrior
 {
-    Name = "Normal"
+    Name = "Warrior"
     SpawnFilter = 2
+    MonsterHealth = 1.0
     DefaultSkill
-}
-skill hard
-{
-    Name = "Hard"
-    SpawnFilter = 3
 }
 
 clearepisodes

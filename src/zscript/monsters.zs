@@ -9,6 +9,8 @@
 
 class AbyssMonster : Actor
 {
+    bool dormant;                   // buried/hidden foes stay true until they emerge
+
     Default
     {
         Monster;                    // +SOLID +SHOOTABLE +ISMONSTER +COUNTKILL ...
@@ -20,17 +22,58 @@ class AbyssMonster : Actor
         +NOINFIGHTING
         Obituary "%o was slain in the Abyss.";
     }
+
+    // Catacomb foes hunt from level start -- they spawn in their active think
+    // states (T_Orc/T_Bat...) and home in on the player, rather than waiting for
+    // line of sight. So if awake and idle, lock onto the player and give chase.
+    // Dormant foes (zombies underground) skip this until they emerge.
+    override void Tick()
+    {
+        if (!dormant && !target && health > 0 && (level.maptime & 15) == 5)
+        {
+            let p = players[0].mo;
+            if (p && p.health > 0)
+            {
+                target = p;
+                if (SeeState) SetState(SeeState);
+            }
+        }
+        Super.Tick();
+    }
 }
 
-// zombie: HP 5, speed 2500 (->4.9). Rises and shambles; strikes in melee.
+// zombie: HP 5, speed 2500 (->4.9). Buried underground (invisible, passable)
+// until the player nears, then crawls out (ZOMB_APPEAR frames) and shambles after
+// them -- the C4 zombie_modes wait_for_dark -> wait_to_rise -> active.
 class AbyssZombie : AbyssMonster
 {
     Default { Health 5; Speed 4.9; Radius 20; Height 52; }
+    override void PostBeginPlay()
+    {
+        Super.PostBeginPlay();
+        dormant = true;             // underground: don't hunt yet
+        bSolid = false;
+        bShootable = false;
+    }
     States
     {
-    Spawn:
-        ZOMB E 10 A_Look;
+    Spawn:                          // underground: invisible, watch for the player
+        TNT1 A 8
+        {
+            let p = players[0].mo;
+            if (p && p.health > 0 && Distance2D(p) < 224)
+                return ResolveState("Rise");
+            return ResolveState(null);
+        }
         loop;
+    Rise:                           // crawl out of the ground (ZOMB_APPEAR 1-4)
+        ZOMB A 12; ZOMB B 12; ZOMB C 12; ZOMB D 12;
+        ZOMB E 0
+        {
+            dormant = false; bSolid = true; bShootable = true;
+            if (!target) target = players[0].mo;
+        }
+        goto See;
     See:
         ZOMB EFG 6 A_Chase;
         loop;
@@ -88,9 +131,13 @@ class AbyssBat : AbyssMonster
     Default
     {
         Health 1; Speed 3.9; Radius 16; Height 20;
-        +NOGRAVITY
-        +FLOAT
+        +NOGRAVITY                  // flies; no +FLOAT (that dragged it to the floor)
         PainChance 256;
+    }
+    override void PostBeginPlay()
+    {
+        Super.PostBeginPlay();
+        SetZ(pos.z + 28);           // hover near the player's eye level
     }
     States
     {
@@ -103,10 +150,10 @@ class AbyssBat : AbyssMonster
     Melee:
         BAT0 A 4 A_CustomMeleeAttack(4);
         goto See;
-    Death:
-        BAT0 E 6 A_Scream;
-        BAT0 F 6 A_NoBlocking;
-        BAT0 F -1;
+    Death:                          // s_batdie1/2 -> NULL: play then vanish (no corpse)
+        BAT0 E 18 A_Scream;
+        BAT0 F 18 A_NoBlocking;
+        BAT0 F 1 { Destroy(); }
         stop;
     }
 }
