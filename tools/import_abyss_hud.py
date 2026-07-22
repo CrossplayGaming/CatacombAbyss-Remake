@@ -46,21 +46,20 @@ def crop_shadow(img):
 
 
 def make_dial():
-    """Draw a clean, beveled radar dial: a centred black screen with a cyan ring
-    that's shaded light (top-left) to dark (bottom-right) so it reads as a
-    recessed rim, like the square frames. The circle is centred in the canvas
-    with margin (so it sits smaller + centred in the HUD frame), and the pixel
-    aspect (w:h ~ 0.9) counters the HUD's horizontal stretch so it renders round.
-    Returns the RGBA image."""
+    """Draw the radar dial: a centred black screen with a thin cyan ring shaded
+    as a smooth gradient (bright top-left -> dark bottom-right) so it reads as a
+    raised 3-D bezel. Sized so the circle touches the frame on all four sides
+    while staying centred. The image is 48x40: the HUD statusbar maps 320 units
+    to a ~4:3 region (x-per-unit ~4.5 < y ~5.4), so 48x40 renders as a square
+    frame and the touching circle renders round. Returns the RGBA image."""
     import math
-    # HUD statusbar maps 320 units -> ~4:3 region, so x-pixels-per-unit (~4.5) is
-    # SMALLER than y (5.4). A round dial therefore needs the image ~1.2x wider
-    # than tall (rx ~ 1.2*ry). Circle centred in the canvas with margin.
-    W, H = 50, 40
+    W, H = 48, 40
     cx, cy = (W - 1) / 2.0, (H - 1) / 2.0
-    rx, ry, ring = 16.0, 13.0, 3.0
+    ring = 2.0
+    rx, ry = W / 2.0 - ring, H / 2.0 - ring     # outer edge just reaches the edges
     BLACK = (0, 0, 0, 255)
-    BASE = (0, 180, 190); HI = (150, 255, 255); LO = (0, 100, 118)
+    DARK, BRIGHT = (0, 62, 84), (178, 255, 255)  # cyan gradient endpoints
+    lx, ly = -0.707, -0.707                       # light from the top-left
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = img.load()
     for y in range(H):
@@ -72,9 +71,11 @@ def make_dial():
                 px[x, y] = BLACK
             elif dout <= 1.0:
                 nlen = math.hypot(nx, ny) or 1.0
-                dot = (nx / nlen + ny / nlen) * 0.707   # +bottom-right, -top-left
-                px[x, y] = ((*LO, 255) if dot < -0.35
-                            else (*HI, 255) if dot > 0.35 else (*BASE, 255))
+                dot = (nx / nlen) * lx + (ny / nlen) * ly   # +1 top-left ... -1 br
+                t = (dot + 1) / 2.0
+                t = t * t * (3 - 2 * t)                      # smoothstep
+                c = tuple(int(DARK[i] + (BRIGHT[i] - DARK[i]) * t) for i in range(3))
+                px[x, y] = (*c, 255)
     return img
 
 
