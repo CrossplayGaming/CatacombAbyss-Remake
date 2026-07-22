@@ -100,4 +100,9 @@ DoomEdNums
     20025 = "AbyssBat"
     20050 = "AbyssZombie"
     20051 = "AbyssSpook"
+    20022 = "AbyssTroll"
+    20023 = "AbyssOrc"
+    20026 = "AbyssDemon"
+    20052 = "AbyssSkeleton"
+    20056 = "AbyssRedDemon"
 }

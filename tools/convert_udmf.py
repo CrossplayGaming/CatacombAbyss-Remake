@@ -38,7 +38,8 @@ MONSTER_ED = {"orc": 20023, "troll": 20022, "bat": 20025, "demon": 20026,
               "reddemon": 20056}
 # Only monsters whose actor classes exist get placed; the rest stay gated off
 # until their classes land (add each type here as it is implemented).
-IMPLEMENTED_MONSTERS = {"zombie", "spook", "bat"}
+IMPLEMENTED_MONSTERS = {"zombie", "spook", "bat", "orc", "troll", "skeleton",
+                        "demon", "reddemon"}
 # ScanInfoPlane difficulty gating -> UDMF skill flags (skill1=easy, 2=normal,
 # 3=hard). 'easy' spawns spawn on all skills; 'normal' on normal+hard; 'hard'
 # on hard only; nemesis always.

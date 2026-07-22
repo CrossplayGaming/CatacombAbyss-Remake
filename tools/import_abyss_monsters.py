@@ -30,6 +30,26 @@ SPRITE_MAP = {
     # bat: fly A-D, die E-F  (flying -> centre-anchored)
     175: ("BAT0", "A"), 176: ("BAT0", "B"), 177: ("BAT0", "C"), 178: ("BAT0", "D"),
     179: ("BAT0", "E"), 180: ("BAT0", "F"),
+    # orc: walk A-D, attack E-F, ouch G, die H-J
+    92: ("ORC0", "A"), 93: ("ORC0", "B"), 94: ("ORC0", "C"), 95: ("ORC0", "D"),
+    96: ("ORC0", "E"), 97: ("ORC0", "F"), 98: ("ORC0", "G"),
+    99: ("ORC0", "H"), 100: ("ORC0", "I"), 101: ("ORC0", "J"),
+    # troll: walk A-D, ouch E, attack F-H, die I-K
+    102: ("TRLL", "A"), 103: ("TRLL", "B"), 104: ("TRLL", "C"), 105: ("TRLL", "D"),
+    106: ("TRLL", "E"), 107: ("TRLL", "F"), 108: ("TRLL", "G"), 109: ("TRLL", "H"),
+    110: ("TRLL", "I"), 111: ("TRLL", "J"), 112: ("TRLL", "K"),
+    # demon: walk A-D, attack E-G, ouch H, die I-K
+    147: ("DEMN", "A"), 148: ("DEMN", "B"), 149: ("DEMN", "C"), 150: ("DEMN", "D"),
+    151: ("DEMN", "E"), 152: ("DEMN", "F"), 153: ("DEMN", "G"), 154: ("DEMN", "H"),
+    155: ("DEMN", "I"), 156: ("DEMN", "J"), 157: ("DEMN", "K"),
+    # red demon: walk A-D, attack E-G, ouch H, die I-K
+    158: ("RDMN", "A"), 159: ("RDMN", "B"), 160: ("RDMN", "C"), 161: ("RDMN", "D"),
+    162: ("RDMN", "E"), 163: ("RDMN", "F"), 164: ("RDMN", "G"), 165: ("RDMN", "H"),
+    166: ("RDMN", "I"), 167: ("RDMN", "J"), 168: ("RDMN", "K"),
+    # skeleton: walk A-D, attack E-G, ouch H, die I-J
+    30: ("SKEL", "A"), 31: ("SKEL", "B"), 32: ("SKEL", "C"), 33: ("SKEL", "D"),
+    34: ("SKEL", "E"), 35: ("SKEL", "F"), 36: ("SKEL", "G"), 37: ("SKEL", "H"),
+    38: ("SKEL", "I"), 39: ("SKEL", "J"),
 }
 CENTER = {"BAT0"}                                # flyers anchor centre
 
