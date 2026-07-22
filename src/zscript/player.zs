@@ -35,6 +35,7 @@ class AbyssPlayer : PlayerPawn
     // Head-bob toggle: off = 0 (authentic); on = a moderate 0.5 (gentler than
     // Doom's full 1.0). ViewBob is a live field.
     const HEADBOB_ON = 0.5;
+    bool prevUse;
     override void Tick()
     {
         Super.Tick();
@@ -42,7 +43,37 @@ class AbyssPlayer : PlayerPawn
         {
             let cv = CVar.GetCVar("abyss_headbob", player);
             ViewBob = (cv && cv.GetBool()) ? HEADBOB_ON : 0.0;
+
+            // Use (space) operates the door we're facing (C4 Operate). Edge-
+            // triggered so a held key opens once.
+            bool useNow = (player.cmd.buttons & BT_USE) != 0;
+            if (useNow && !prevUse)
+                TryUseDoor();
+            prevUse = useNow;
         }
+    }
+
+    // Find the nearest AbyssDoor marker we're facing within reach and operate it.
+    const DOOR_USE_RANGE = 80.0;      // one tile-ish; only the adjacent door
+    const DOOR_USE_ARC   = 55.0;      // must be roughly in front
+    void TryUseDoor()
+    {
+        AbyssDoor best = null;
+        double bestDist = DOOR_USE_RANGE;
+        let it = ThinkerIterator.Create("AbyssDoor");
+        Actor a;
+        while (a = Actor(it.Next()))
+        {
+            double dist = Distance2D(a);
+            if (dist > bestDist)
+                continue;
+            if (absangle(angle, AngleTo(a)) > DOOR_USE_ARC)
+                continue;
+            best = AbyssDoor(a);
+            bestDist = dist;
+        }
+        if (best)
+            best.Operate(self);
     }
 
     // Replace Doom's movement wholesale: this is what removes the keyboard

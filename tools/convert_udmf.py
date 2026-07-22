@@ -60,35 +60,16 @@ _AW = json.loads((Path(__file__).parent.parent / "build" / "abyss_walls.json")
                                    / "abyss_walls.json").is_file() else {}
 
 
-def is_secret(v):
-    return False                 # Abyss door/secret openables: later phase
-
-
-def is_door(v):
-    return False                 # (Cat3D tile values don't apply to Abyss)
-
-
-# door tile value -> (color letter, key marker ceiling flat)
-def door_color(v):
-    if 18 <= v <= 21:
-        return "R"
-    if 22 <= v <= 25:
-        return "Y"
-    if 26 <= v <= 29:
-        return "G"
-    return "B"                   # 30-33
-
-
-def openable_marker(v):
-    """Ceiling flat that marks an openable tile's sector for the ZScript."""
-    return "CSECR" if is_secret(v) else "CDOR" + door_color(v)
+# AbyssDoor thing DoomEd number (keep in sync with MAPINFO DoomEdNums) and the
+# behavior codes handed to the ZScript door handler via the thing's args.
+DOOR_ED = 20040
+DOOR_CODE = {"open": 0, "warp": 1, "warp_next": 2, "blocked": 3,
+             "victory": 4, "expwall": 5}
 
 
 def openable_midtex(v, light):
-    """The wall/door texture shown on an openable tile's border."""
-    if is_secret(v):
-        return f"WALL{v-7}{'L' if light else 'D'}"      # looks like wall type 1-7
-    return door_color(v) + "DOOR1"                       # pulsating (ANIMDEFS)
+    """The door texture shown on an open-door tile's border (its own wall art)."""
+    return wall_texture(v, light)
 
 
 def wall_texture(v, light):
@@ -99,36 +80,37 @@ def wall_texture(v, light):
     return "AW000"                                   # fallback (unmapped tile)
 
 
-def cell_kind(walls, w, h, x, y):
+def cell_kind(walls, w, h, x, y, door_at):
     if not (0 <= x < w and 0 <= y < h):
         return "solid"
+    d = door_at.get((x, y))
+    if d and d["behavior"] == "open":
+        return "door"                # openable: its own passable sector
     v = walls[y * w + x]
-    if is_secret(v):
-        return "secret"
-    if is_door(v):
-        return "door"
-    if wall_meaning(v) is None:
+    # a warp/blocked/victory door tile is a solid wall (you never walk through);
+    # its interaction rides on the AbyssDoor thing placed at the tile.
+    if wall_meaning(v) is None and not d:
         return "floor"
     return "solid"
 
 
-# "openable" tiles (secret + door) become their own open sectors with a
-# dissolvable mid-texture wall; floor is walkable; solid is a one-sided wall.
-_OPENABLE = ("secret", "door")
+# open doors become their own passable sectors with a door mid-texture that the
+# ZScript clears on use; floor is walkable; solid is a one-sided wall.
+_OPENABLE = ("door",)
 
 
-def reachable(walls, w, h, start):
-    """Flood through floor + openable (secret/door) tiles so hidden chambers and
-    behind-door areas are modelled. Returns (floor cells, openable cells)."""
+def reachable(walls, w, h, start, door_at):
+    """Flood through floor + open-door tiles so rooms behind an opened door are
+    modelled. Returns (floor cells, open-door cells)."""
     floor, openable, seen = set(), set(), {start}
     stack = [start]
     while stack:
         x, y = stack.pop()
-        k = cell_kind(walls, w, h, x, y)
+        k = cell_kind(walls, w, h, x, y, door_at)
         (floor if k == "floor" else openable).add((x, y))
         for nx, ny in ((x+1, y), (x-1, y), (x, y+1), (x, y-1)):
             if ((nx, ny) not in seen
-                    and cell_kind(walls, w, h, nx, ny) in ("floor",) + _OPENABLE):
+                    and cell_kind(walls, w, h, nx, ny, door_at) in ("floor",) + _OPENABLE):
                 seen.add((nx, ny))
                 stack.append((nx, ny))
     return floor, openable
@@ -140,16 +122,17 @@ _EDGES = [("N", 0, -1, False), ("S", 0, 1, False),
           ("E", 1, 0, True), ("W", -1, 0, True)]
 
 
-def convert(level: dict) -> str:
+def convert(level: dict, idx: int) -> str:
     w, h = level["width"], level["height"]
     walls = level["walls"]
+    door_at = {(d["x"], d["y"]): d for d in level.get("doors", [])}
     start = next(((o["x"], o["y"]) for o in level["objects"]
                   if o["kind"] == "player_start"), None)
     if start is None:
         start = next((x, y) for y in range(h) for x in range(w)
-                     if cell_kind(walls, w, h, x, y) == "floor")
-    floor, openable = reachable(walls, w, h, start)
-    # openable (secret/door) cell -> sector index (0 = floor; 1..N = openables)
+                     if cell_kind(walls, w, h, x, y, door_at) == "floor")
+    floor, openable = reachable(walls, w, h, start, door_at)
+    # open-door cell -> sector index (0 = floor; 1..N = open doors)
     sec_index = {tile: i + 1 for i, tile in enumerate(sorted(openable))}
 
     def sector_of(x, y):
@@ -175,7 +158,7 @@ def convert(level: dict) -> str:
         here = sector_of(x, y)
         for d, dx, dy, light in _EDGES:
             nx, ny = x + dx, y + dy
-            nk = cell_kind(walls, w, h, nx, ny)
+            nk = cell_kind(walls, w, h, nx, ny, door_at)
             (a, b) = edge_v(x, y, d)
             if nk in ("floor",) + _OPENABLE:
                 nsec = sector_of(nx, ny)
@@ -218,10 +201,10 @@ def convert(level: dict) -> str:
         side += 2
     out.append('sector { texturefloor = "CFLOOR"; textureceiling = "CCEIL"; '
                'heightfloor = 0; heightceiling = 64; lightlevel = 192; }')
-    for (ox, oy) in sorted(openable):              # open, marker-ceiling openables
-        out.append('sector { texturefloor = "CFLOOR"; textureceiling = '
-                   f'"{openable_marker(val(ox, oy))}"; '
+    for (ox, oy) in sorted(openable):              # open-door sectors (like floor;
+        out.append('sector { texturefloor = "CFLOOR"; textureceiling = "CCEIL"; '
                    'heightfloor = 0; heightceiling = 64; lightlevel = 192; }')
+    #                                                the door look is the mid-tex)
 
     facing_angle = {"north": 90, "east": 0, "south": 270, "west": 180}
     for o in level["objects"]:
@@ -259,6 +242,23 @@ def convert(level: dict) -> str:
             out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {ed}; '
                        'skill1 = true; skill2 = true; skill3 = true; '
                        'single = true; coop = true; dm = true; }')
+
+    # doors: one AbyssDoor thing per operable tile, carrying its behavior/key/
+    # warp target in the thing args (arg0=keyspot, arg1=code, arg2=target map).
+    for dr in level.get("doors", []):
+        code = DOOR_CODE[dr["behavior"]]
+        if dr["behavior"] == "warp":                # Abyss level index -> engine map
+            target = max(1, min(23, dr["target"] + 1))
+        elif dr["behavior"] == "warp_next":         # current level + 1 (abyss) -> engine
+            target = max(1, min(23, idx + 2))
+        else:
+            target = 0
+        dx, dy = dr["x"] * T + T // 2, (h - dr["y"]) * T - T // 2
+        out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {DOOR_ED}; '
+                   f'arg0 = {dr["keyspot"]}; arg1 = {code}; arg2 = {target}; '
+                   'skill1 = true; skill2 = true; skill3 = true; '
+                   'skill4 = true; skill5 = true; single = true; '
+                   'coop = true; dm = true; }')
     return "\n".join(out) + "\n"
 
 
@@ -286,10 +286,10 @@ def main():
         mapname = f"MAP{idx + 1:02d}"       # extraction 0..19 -> MAP01..MAP20
         level = json.loads(f.read_text())
         (MAPS / f"map{idx + 1:02d}.wad").write_bytes(
-            make_wad(mapname, convert(level)))
-        gates = sum(1 for o in level["objects"] if o["kind"] == "warp")
+            make_wad(mapname, convert(level, idx)))
+        doors = len(level.get("doors", []))
         print(f"{mapname}: {level['width']}x{level['height']} "
-              f"floor+walls, {gates} gate(s) -> maps/map{idx + 1:02d}.wad")
+              f"floor+walls, {doors} door(s) -> maps/map{idx + 1:02d}.wad")
 
 
 if __name__ == "__main__":

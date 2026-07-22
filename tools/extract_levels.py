@@ -23,6 +23,54 @@ from c3d_common import (ROOT, GAMEDATA, load_maphead, carmack_expand,
 
 OUT = ROOT / "build" / "levels"
 
+# Operable wall tiles (C4_WIZ_ABS.C Operate switch). Their behaviour and key are
+# NOT in the tile value -- they come from the plane2 HIGH byte at the door tile
+# (the "spot" code) and, for non-steel doors, the high byte one tile below.
+DOOR_TILES = {1, 18, 19, 24, 25, 26, 27, 36, 51, 54, 56}
+VICTORY_TILE = 28
+# steel gates embed their key colour (keyspot is 1-based: 1=red 2=yellow 3=green
+# 4=blue; 0 = no key). 24=blue,25=red,26=yellow,27=(hot)yellow per the source.
+GATE_KEY = {24: 4, 25: 1, 26: 2, 27: 2}
+# plane2 high-byte operation codes (DEF_ABS.H)
+NEXT_LEVEL_CODE, REMOVE_DOOR_CODE, CANT_OPEN_CODE, EXP_WALL_CODE = 0xFF, 0xFE, 0xFD, 0xFC
+
+
+def door_behavior(spot):
+    """Classify a door's plane2 high-byte 'spot' code -> (behavior, target)."""
+    if spot == NEXT_LEVEL_CODE:
+        return "warp_next", None
+    if spot == REMOVE_DOOR_CODE:
+        return "open", None
+    if spot == CANT_OPEN_CODE:
+        return "blocked", None
+    if spot == EXP_WALL_CODE:
+        return "expwall", None
+    return "warp", spot                       # any other value = warp to level spot
+
+
+def extract_doors(plane0, plane2, width, height):
+    doors = []
+    n = width * height
+    for idx in range(n):
+        v0 = plane0[idx]
+        x, y = idx % width, idx // width
+        if v0 == VICTORY_TILE:
+            doors.append({"x": x, "y": y, "tile": v0, "behavior": "victory",
+                          "target": None, "keyspot": 0})
+            continue
+        if v0 not in DOOR_TILES:
+            continue
+        spot = plane2[idx] >> 8
+        if v0 in GATE_KEY:
+            keyspot = GATE_KEY[v0]
+        else:
+            below = idx + width
+            keyspot = (plane2[below] >> 8) if below < n else 0
+        behavior, target = door_behavior(spot)
+        doors.append({"x": x, "y": y, "tile": v0, "spot": spot,
+                      "behavior": behavior, "target": target, "keyspot": keyspot})
+    return doors
+
 
 def load_plane(maps, pstart, plen, rlew, ntiles):
     seg = maps[pstart:pstart + plen]
@@ -62,12 +110,13 @@ def main():
             decoded.append(m)
         objects = []
         for idx, v in enumerate(plane2):
-            m = info_meaning(v)
+            m = info_meaning(v & 0xFF)          # object = low byte; high = door code
             if m is None:
                 continue
             m = dict(m)
             m.update(x=idx % width, y=idx // width, value=v)
             objects.append(m)
+        doors = extract_doors(plane0, plane2, width, height)
 
         data = {
             "map": mapnum, "name": name, "width": width, "height": height,
@@ -75,6 +124,7 @@ def main():
             "walls": plane0,
             "decoded": [None if m is None else m for m in decoded],
             "objects": objects,
+            "doors": doors,
         }
         (OUT / f"MAP{mapnum:02d}.json").write_text(json.dumps(data))
         mons = sum(1 for o in objects if o["kind"] == "monster")

@@ -40,10 +40,33 @@ episode MAP01
     name = "The Catacomb Abyss"
 }
 
-map MAP01 "The Catacomb Abyss"
-{
-    levelnum = 1
-}
+// All 23 maps in GAMEMAPS.ABS, so the warp graph (doors that ChangeLevel to a
+// specific map) resolves. MAP01-16 are the game proper (Towne Cemetary ->
+// Nemesis Haunt); MAP17-23 are the archive's extra/test maps. levelnum matches
+// the engine map number for Teleport/ChangeLevel by index.
+map MAP01 "Towne Cemetary"     { levelnum = 1   next = "MAP02" }
+map MAP02 "Garden of Tears"    { levelnum = 2   next = "MAP03" }
+map MAP03 "Den of Zombies"     { levelnum = 3   next = "MAP04" }
+map MAP04 "Mausoleum Grounds"  { levelnum = 4   next = "MAP05" }
+map MAP05 "Mausoleum Main"     { levelnum = 5   next = "MAP06" }
+map MAP06 "Mikes Level"        { levelnum = 6   next = "MAP07" }
+map MAP07 "Crypt of Undead"    { levelnum = 7   next = "MAP08" }
+map MAP08 "SubVault 1"         { levelnum = 8   next = "MAP09" }
+map MAP09 "Aquaduct"           { levelnum = 9   next = "MAP10" }
+map MAP10 "Orc Mines"          { levelnum = 10  next = "MAP11" }
+map MAP11 "Trolls Lair"        { levelnum = 11  next = "MAP12" }
+map MAP12 "Demon Inferno"      { levelnum = 12  next = "MAP13" }
+map MAP13 "Battleground"       { levelnum = 13  next = "MAP14" }
+map MAP14 "Coven of Mages"     { levelnum = 14  next = "MAP15" }
+map MAP15 "Inner Sanctum"      { levelnum = 15  next = "MAP16" }
+map MAP16 "Nemesis Haunt"      { levelnum = 16  next = "MAP17" }
+map MAP17 "Passage to Surface" { levelnum = 17  next = "MAP18" }
+map MAP18 "Big Jims Domain"    { levelnum = 18  next = "MAP19" }
+map MAP19 "Nolans Nasty"       { levelnum = 19  next = "MAP20" }
+map MAP20 "Tile Tester 3"      { levelnum = 20  next = "MAP21" }
+map MAP21 "Tile Tester 1"      { levelnum = 21  next = "MAP22" }
+map MAP22 "Tile Tester 2"      { levelnum = 22  next = "MAP23" }
+map MAP23 "Good Map to Use"    { levelnum = 23 }
 
 // info-plane spawns -> actor classes (must match convert_udmf's BONUS_ED and the
 // scroll mapping 20012..20019). Monsters/warp numbers are reserved for later
@@ -72,4 +95,5 @@ DoomEdNums
     20032 = "AbyssGemB"
     20033 = "AbyssGemY"
     20034 = "AbyssGemP"
+    20040 = "AbyssDoor"
 }
