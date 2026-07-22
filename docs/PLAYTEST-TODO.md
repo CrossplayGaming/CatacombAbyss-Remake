@@ -9,8 +9,11 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
 - Combat: firing, destructable walls open the way, keys reachable, exit works.
 
 ## ⏳ Pending your playtest
-- **Wall destruction animation** — added the crumble/explosion burst *after* your
-  combat test; you haven't seen it yet.
+- **Wall destruction animation** — now a faithful crumble: the wall texture cycles
+  through the real rubble frames (EXPWALL1 -> EXPWALL2) while staying solid, then
+  clears to open floor (matches C4 ExplodeWall/s_walldie). Was an instant-vanish +
+  single PEXP flash before. Confirm it reads as a crumble; note the original plays
+  it ONCE (2 rubble frames), not a repeating multi-flash loop.
 - **Door-key fix** — the gate to the blue key now correctly wants GREEN, and the
   level exit wants BLUE (was mislabeled red during your run). Verify the corrected
   chain in Towne Cemetary: red+green from walls → green gate → blue key → exit.

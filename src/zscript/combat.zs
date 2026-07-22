@@ -113,26 +113,16 @@ class AbyssGrelShot : AbyssEnemyShot
     States { Spawn: SKUL A 6 Bright; loop; }
 }
 
-// The wall-crumble burst: the shot explosion sprites played at a destroyed wall
-// tile, mid-height, so a removed wall bursts apart instead of blinking out.
-class AbyssWallBoom : Actor
-{
-    Default
-    {
-        +NOBLOCKMAP
-        +NOGRAVITY
-        +NOCLIP
-        +DONTSPLASH
-        RenderStyle "Add";
-    }
-    States { Spawn: PEXP ABC 6; stop; }
-}
-
-// Invisible marker at a removable-wall tile. A shot dissolves this tile's sector
-// and floods the dissolve through the connected run of removable walls (C4
-// ExplodeWall -> RemoveWalls clears the contiguous same-coded walls).
+// Invisible marker at a removable-wall tile. When shot, the wall CRUMBLES IN
+// PLACE (C4 ExplodeWall -> s_walldie/T_WallDie): its texture cycles through the
+// rubble frames EXPWALL1 (tile 15 = AW023) then EXPWALL2 (16 = AW024) while it
+// stays solid, then it clears to open floor. The dissolve floods to the connected
+// run so a multi-tile secret wall crumbles together. Timing halves the original's
+// 70Hz holds for GZDoom's 35Hz (EXPWALL1 ~40->20 tics, EXPWALL2 ~20->10).
 class AbyssExpWall : AbyssOpenable
 {
+    Default { -NOINTERACTION; }         // must tick to animate the crumble
+
     bool dissolved;
 
     void Dissolve()
@@ -140,9 +130,7 @@ class AbyssExpWall : AbyssOpenable
         if (dissolved)
             return;
         dissolved = true;
-        Spawn("AbyssWallBoom", (pos.x, pos.y, 32), ALLOW_REPLACE);   // crumble burst
-        OpenSector();
-        // flood to adjacent removable walls (within one tile) before we go
+        // flood to the connected run first — each crumbles on its own
         Array<AbyssExpWall> run;
         let it = ThinkerIterator.Create("AbyssExpWall");
         Actor a;
@@ -155,6 +143,37 @@ class AbyssExpWall : AbyssOpenable
         for (int i = 0; i < run.Size(); i++)
             if (run[i])
                 run[i].Dissolve();
-        Destroy();
+        SetStateLabel("Crumble");
+    }
+
+    // Set this tile's boundary (two-sided) mid-textures to a rubble frame, keeping
+    // the wall solid — only OpenSector (at the end) clears + unblocks it.
+    void SetRubble(String tex)
+    {
+        TextureID t = TexMan.CheckForTexture(tex, TexMan.Type_Any);
+        Sector sec = Level.PointInSector(pos.xy);
+        if (!sec)
+            return;
+        for (int i = 0; i < sec.lines.Size(); i++)
+        {
+            Line ln = sec.lines[i];
+            if (!ln.backsector)
+                continue;
+            ln.sidedef[0].SetTexture(Side.mid, t);
+            if (ln.sidedef[1])
+                ln.sidedef[1].SetTexture(Side.mid, t);
+        }
+    }
+
+    States
+    {
+    Spawn:
+        TNT1 A -1;
+        stop;
+    Crumble:
+        TNT1 A 20 { SetRubble("AW023"); }   // EXPWALL1 rubble (still solid)
+        TNT1 A 10 { SetRubble("AW024"); }   // EXPWALL2 rubble
+        TNT1 A 0  { OpenSector(); }          // clear + unblock -> open floor
+        stop;
     }
 }
