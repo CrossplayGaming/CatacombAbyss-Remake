@@ -51,6 +51,36 @@ class AbyssPShot : Actor
     }
 }
 
+// Enemy projectiles (C4 eshot/mshot/gshot). They damage the player on contact
+// but do NOT dissolve walls (only the player's shot does). Speeds are the C4
+// fixed values / 512; damage is exact (ESHOTDAMAGE 1, MSHOTDAMAGE 2, gshot 25).
+class AbyssEnemyShot : Actor
+{
+    Default
+    {
+        Radius 6; Height 6;
+        Projectile;
+        +ZDOOMTRANS
+        RenderStyle "Add";
+    }
+    States { Death: PEXP A 5 Bright; PEXP B 5 Bright; PEXP C 5 Bright; stop; }
+}
+class AbyssEyeShot : AbyssEnemyShot
+{
+    Default { Speed 9.8; DamageFunction (1); }
+    States { Spawn: ESHT AB 4 Bright; loop; }
+}
+class AbyssMageShot : AbyssEnemyShot
+{
+    Default { Speed 19.5; DamageFunction (2); }
+    States { Spawn: PSHT AB 4 Bright; loop; }     // mage fires the PSHOT sprite
+}
+class AbyssGrelShot : AbyssEnemyShot
+{
+    Default { Speed 19.5; DamageFunction (25); }
+    States { Spawn: SKUL A 6 Bright; loop; }
+}
+
 // The wall-crumble burst: the shot explosion sprites played at a destroyed wall
 // tile, mid-height, so a removed wall bursts apart instead of blinking out.
 class AbyssWallBoom : Actor

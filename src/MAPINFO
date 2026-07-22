@@ -105,4 +105,7 @@ DoomEdNums
     20026 = "AbyssDemon"
     20052 = "AbyssSkeleton"
     20056 = "AbyssRedDemon"
+    20027 = "AbyssMage"
+    20055 = "AbyssEye"
+    20028 = "AbyssGrelminar"
 }

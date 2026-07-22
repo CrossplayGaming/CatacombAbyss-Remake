@@ -180,3 +180,60 @@ class AbyssRedDemon : AbyssMonster
     Death:    RDMN I 8; RDMN J 8 A_Scream; RDMN K 8 A_NoBlocking; RDMN K -1; stop;
     }
 }
+
+// ---- ranged foes (C4 ShootPlayer) ----------------------------------------
+
+// eye: HP 14, speed 1200 (->2.3). Floats and shoots (eshot, dmg 1). Walk A-C,
+// ouch D-E, die F-H.
+class AbyssEye : AbyssMonster
+{
+    Default
+    {
+        Health 14; Speed 2.3; Radius 18; Height 32;
+        +NOGRAVITY +FLOAT
+        PainChance 100;
+    }
+    States
+    {
+    Spawn:    EYE0 A 10 A_Look; loop;
+    See:      EYE0 ABC 6 A_Chase; loop;
+    Missile:  EYE0 A 8 A_FaceTarget; EYE0 A 8 A_SpawnProjectile("AbyssEyeShot", 32); goto See;
+    Pain:     EYE0 D 4 A_Pain; EYE0 E 4; goto See;
+    Death:    EYE0 F 8; EYE0 G 8 A_Scream; EYE0 H 8 A_NoBlocking; EYE0 H -1; stop;
+    }
+}
+
+// mage: HP 5, speed 3072 (->6.0). Fast; shoots (mshot, dmg 2). Walk A-B, ouch C,
+// attack D, die E-F.
+class AbyssMage : AbyssMonster
+{
+    Default { Health 5; Speed 6.0; Radius 18; Height 54; }
+    States
+    {
+    Spawn:    MAGE A 10 A_Look; loop;
+    See:      MAGE AB 6 A_Chase; loop;
+    Missile:  MAGE D 10 A_FaceTarget; MAGE D 12 A_SpawnProjectile("AbyssMageShot", 40); goto See;
+    Pain:     MAGE C 8 A_Pain; goto See;
+    Death:    MAGE E 10; MAGE F 10 A_NoBlocking; MAGE F -1; stop;
+    }
+}
+
+// Grelminar (boss): HP 100, speed 2048 (->4.0). Shoots the skull (gshot, dmg 25).
+// Walk A-B, attack C, die D-I.
+class AbyssGrelminar : AbyssMonster
+{
+    Default
+    {
+        Health 100; Speed 4.0; Radius 28; Height 64;
+        PainChance 8;
+        +BOSS
+    }
+    States
+    {
+    Spawn:    GREL A 10 A_Look; loop;
+    See:      GREL AB 6 A_Chase; loop;
+    Missile:  GREL C 12 A_FaceTarget; GREL C 14 A_SpawnProjectile("AbyssGrelShot", 44); goto See;
+    Death:    GREL D 10 A_Scream; GREL E 10; GREL F 10; GREL G 10 A_NoBlocking;
+              GREL H 10; GREL I 10; GREL I -1; stop;
+    }
+}

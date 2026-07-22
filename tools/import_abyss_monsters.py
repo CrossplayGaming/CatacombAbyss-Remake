@@ -50,8 +50,21 @@ SPRITE_MAP = {
     30: ("SKEL", "A"), 31: ("SKEL", "B"), 32: ("SKEL", "C"), 33: ("SKEL", "D"),
     34: ("SKEL", "E"), 35: ("SKEL", "F"), 36: ("SKEL", "G"), 37: ("SKEL", "H"),
     38: ("SKEL", "I"), 39: ("SKEL", "J"),
+    # eye (flying): walk A-C, ouch D-E, die F-H; + its shot ESHT A-B
+    70: ("EYE0", "A"), 71: ("EYE0", "B"), 72: ("EYE0", "C"),
+    73: ("EYE0", "D"), 74: ("EYE0", "E"),
+    75: ("EYE0", "F"), 76: ("EYE0", "G"), 77: ("EYE0", "H"),
+    78: ("ESHT", "A"), 79: ("ESHT", "B"),
+    # mage: walk A-B, ouch C, attack D, die E-F  (shot reuses PSHT)
+    169: ("MAGE", "A"), 170: ("MAGE", "B"), 171: ("MAGE", "C"),
+    172: ("MAGE", "D"), 173: ("MAGE", "E"), 174: ("MAGE", "F"),
+    # grelminar boss: walk A-B, attack C, die D-I (185-190); + skull shot SKUL A
+    181: ("GREL", "A"), 182: ("GREL", "B"), 183: ("GREL", "C"),
+    185: ("GREL", "D"), 186: ("GREL", "E"), 187: ("GREL", "F"),
+    188: ("GREL", "G"), 189: ("GREL", "H"), 190: ("GREL", "I"),
+    191: ("SKUL", "A"),
 }
-CENTER = {"BAT0"}                                # flyers anchor centre
+CENTER = {"BAT0", "EYE0", "ESHT", "SKUL"}        # flyers + shots anchor centre
 
 
 def main():
