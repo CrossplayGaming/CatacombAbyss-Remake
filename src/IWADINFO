@@ -1,0 +1,9 @@
+IWad
+{
+    Name = "Catacomb Abyss Remake"
+    Autoname = "abyss.remake"
+    Game = "Doom"
+    Config = "CatacombAbyssRemake"
+    MustContain = "MAPINFO"
+    BannerColors = "00 00 00", "aa 55 00"
+}

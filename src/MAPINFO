@@ -1,0 +1,46 @@
+// Catacomb Abyss Remake — MAPINFO
+// Standalone IPK3: gameinfo defines the base game so no Doom IWAD is required.
+// Phase-2 skeleton: boots to a title. Level geometry, HUD, actors follow.
+
+gameinfo
+{
+    playerclasses = "AbyssPlayer"
+    statusbarclass = "AbyssStatusBar"
+    titlepage = "ATITLE"            // placeholder (real intro lives in SHP*.ABS)
+    drawreadthis = false
+    titletime = 20
+    advisorytime = 0
+    quitmessages = "NEMESIS AWAITS BEYOND THE ABYSS."
+}
+
+// Catacomb Abyss has three difficulty levels (like Cat3D). Named per the
+// original (ID_US new-game buttons). SpawnFilter is numeric so each skill
+// checks the matching skillN thing flag by position.
+clearskills
+skill easy
+{
+    Name = "Easy"
+    SpawnFilter = 1
+}
+skill normal
+{
+    Name = "Normal"
+    SpawnFilter = 2
+    DefaultSkill
+}
+skill hard
+{
+    Name = "Hard"
+    SpawnFilter = 3
+}
+
+clearepisodes
+episode MAP01
+{
+    name = "The Catacomb Abyss"
+}
+
+map MAP01 "The Catacomb Abyss"
+{
+    levelnum = 1
+}

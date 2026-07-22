@@ -1,0 +1,27 @@
+# --- Original game data: NEVER commit (personal-use extraction model) ---
+gamedata/
+
+# Extracted / derived original assets — nothing generated under build/ is
+# ever committed (proof dumps, extracted gfx/levels/sounds all live here)
+build/
+dist/
+src/maps/*.wad
+src/maps/*.udmf
+
+# Engine + GPL reference source (large / external, re-fetchable; gitignored
+# like the Cat3D repo — engine ships separately, reference is pulled from the
+# Flat Rock Software GPL release)
+engine/
+reference/
+
+# Python / tooling
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editor / OS cruft
+.vscode/
+*.log
+Thumbs.db
+desktop.ini

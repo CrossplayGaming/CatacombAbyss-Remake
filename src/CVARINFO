@@ -1,0 +1,2 @@
+// HUD panel scale — tune live in the console, e.g.  abyss_hudscale 0.6
+user float abyss_hudscale = 0.66;

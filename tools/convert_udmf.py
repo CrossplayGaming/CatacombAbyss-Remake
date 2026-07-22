@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Phase 3: convert extracted level JSON to UDMF maps for the IPK3.
+
+build/levels/MAPnn.json -> src/maps/mapNN.wad (MAPNN + TEXTMAP + ENDMAP).
+
+Geometry: floor tiles (wall_meaning==None) reachable from the player start
+become one sector (floor 0, ceiling 64 — Cat3D cells are one tile cube). Each
+floor/wall boundary edge becomes a one-sided linedef textured with the wall's
+pic: E/W faces use the light texture, N/S faces the dark (C3_DRAW.C: side ->
+walllight/walldark). Doors render as their colour texture (real door mechanics
+land in Phase 5). Secret/explodable walls (values 8-14) look identical to walls
+1-7, as in the original.
+
+Things (Phase 3): player start (angle from facing) and the warp gate only.
+Monsters and items come with their actors in Phase 4/5. Original y-down grid is
+flipped to Doom y-up. src/maps is gitignored (derived original data).
+"""
+import json
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from c3d_common import wall_meaning
+
+ROOT = Path(__file__).parent.parent
+LEVELS = ROOT / "build" / "levels"
+MAPS = ROOT / "src" / "maps"
+
+T = 64  # map units per tile
+DOOR_LETTER = {"red": "R", "yellow": "Y", "green": "G", "blue": "B"}
+
+# monster type -> DoomEd number (keep in sync with MAPINFO DoomEdNums)
+MONSTER_ED = {"orc": 20023, "troll": 20022, "bat": 20025, "demon": 20026,
+              "mage": 20027, "nemesis": 20028}
+# ScanInfoPlane difficulty gating -> UDMF skill flags (skill1=easy, 2=normal,
+# 3=hard). 'easy' spawns spawn on all skills; 'normal' on normal+hard; 'hard'
+# on hard only; nemesis always.
+DIFF_SKILLS = {"easy": (1, 2, 3), "normal": (2, 3), "hard": (3,)}
+
+# bonus item -> DoomEd number (MAPINFO). Scrolls (scroll1..8) all -> CatScroll.
+BONUS_ED = {"bolt": 20005, "nuke": 20006, "potion": 20007, "rkey": 20008,
+            "ykey": 20009, "gkey": 20010, "bkey": 20011, "chest": 20021,
+            "goal": 20020}
+
+
+def is_floor(v):
+    return wall_meaning(v) is None
+
+
+# Abyss wall table (tile value -> {"ew","ns"} texture), from import_abyss_walls.
+_AW = json.loads((Path(__file__).parent.parent / "build" / "abyss_walls.json")
+                 .read_text()) if (Path(__file__).parent.parent / "build"
+                                   / "abyss_walls.json").is_file() else {}
+
+
+def is_secret(v):
+    return False                 # Abyss door/secret openables: later phase
+
+
+def is_door(v):
+    return False                 # (Cat3D tile values don't apply to Abyss)
+
+
+# door tile value -> (color letter, key marker ceiling flat)
+def door_color(v):
+    if 18 <= v <= 21:
+        return "R"
+    if 22 <= v <= 25:
+        return "Y"
+    if 26 <= v <= 29:
+        return "G"
+    return "B"                   # 30-33
+
+
+def openable_marker(v):
+    """Ceiling flat that marks an openable tile's sector for the ZScript."""
+    return "CSECR" if is_secret(v) else "CDOR" + door_color(v)
+
+
+def openable_midtex(v, light):
+    """The wall/door texture shown on an openable tile's border."""
+    if is_secret(v):
+        return f"WALL{v-7}{'L' if light else 'D'}"      # looks like wall type 1-7
+    return door_color(v) + "DOOR1"                       # pulsating (ANIMDEFS)
+
+
+def wall_texture(v, light):
+    """Abyss wall texture for solid value v. light=E/W face, dark=N/S face."""
+    e = _AW.get(str(v))
+    if e:
+        return e["ew"] if light else e["ns"]
+    return "AW000"                                   # fallback (unmapped tile)
+
+
+def cell_kind(walls, w, h, x, y):
+    if not (0 <= x < w and 0 <= y < h):
+        return "solid"
+    v = walls[y * w + x]
+    if is_secret(v):
+        return "secret"
+    if is_door(v):
+        return "door"
+    if wall_meaning(v) is None:
+        return "floor"
+    return "solid"
+
+
+# "openable" tiles (secret + door) become their own open sectors with a
+# dissolvable mid-texture wall; floor is walkable; solid is a one-sided wall.
+_OPENABLE = ("secret", "door")
+
+
+def reachable(walls, w, h, start):
+    """Flood through floor + openable (secret/door) tiles so hidden chambers and
+    behind-door areas are modelled. Returns (floor cells, openable cells)."""
+    floor, openable, seen = set(), set(), {start}
+    stack = [start]
+    while stack:
+        x, y = stack.pop()
+        k = cell_kind(walls, w, h, x, y)
+        (floor if k == "floor" else openable).add((x, y))
+        for nx, ny in ((x+1, y), (x-1, y), (x, y+1), (x, y-1)):
+            if ((nx, ny) not in seen
+                    and cell_kind(walls, w, h, nx, ny) in ("floor",) + _OPENABLE):
+                seen.add((nx, ny))
+                stack.append((nx, ny))
+    return floor, openable
+
+
+# doom-y edge winding so the front sidedef faces INTO cell (x,y); light face on
+# E/W, dark on N/S (C3_DRAW.C). offset is the neighbour delta.
+_EDGES = [("N", 0, -1, False), ("S", 0, 1, False),
+          ("E", 1, 0, True), ("W", -1, 0, True)]
+
+
+def convert(level: dict) -> str:
+    w, h = level["width"], level["height"]
+    walls = level["walls"]
+    start = next(((o["x"], o["y"]) for o in level["objects"]
+                  if o["kind"] == "player_start"), None)
+    if start is None:
+        start = next((x, y) for y in range(h) for x in range(w)
+                     if cell_kind(walls, w, h, x, y) == "floor")
+    floor, openable = reachable(walls, w, h, start)
+    # openable (secret/door) cell -> sector index (0 = floor; 1..N = openables)
+    sec_index = {tile: i + 1 for i, tile in enumerate(sorted(openable))}
+
+    def sector_of(x, y):
+        return 0 if (x, y) in floor else sec_index[(x, y)]
+
+    def val(x, y):
+        return walls[y * w + x]
+
+    verts = {}
+    def vid(x, y):
+        return verts.setdefault((x, y), len(verts))
+
+    def edge_v(x, y, d):
+        x0, x1 = x * T, (x + 1) * T
+        y0, y1 = (h - y - 1) * T, (h - y) * T
+        return {"N": ((x0, y1), (x1, y1)), "S": ((x1, y0), (x0, y0)),
+                "E": ((x1, y1), (x1, y0)), "W": ((x0, y0), (x0, y1))}[d]
+
+    one_sided = []   # (v1, v2, sector, texture)
+    two_sided = []   # (v1, v2, front_sec, back_sec, texture)
+
+    for (x, y) in sorted(floor | openable):
+        here = sector_of(x, y)
+        for d, dx, dy, light in _EDGES:
+            nx, ny = x + dx, y + dy
+            nk = cell_kind(walls, w, h, nx, ny)
+            (a, b) = edge_v(x, y, d)
+            if nk in ("floor",) + _OPENABLE:
+                nsec = sector_of(nx, ny)
+                if nsec == here:
+                    continue                       # interior of same sector
+                # two-sided boundary; the mid-texture is the openable neighbour's
+                # look (secret wall type / door colour). Create once.
+                if here == 0:                      # floor | openable: own from floor
+                    two_sided.append((vid(*a), vid(*b), 0, nsec,
+                                      openable_midtex(val(nx, ny), light)))
+                elif nsec == 0:
+                    continue                       # owned by the floor side
+                elif (x, y) < (nx, ny):            # openable | openable, dedupe
+                    two_sided.append((vid(*a), vid(*b), here, nsec,
+                                      openable_midtex(val(x, y), light)))
+            else:                                  # solid wall / OOB
+                nv = walls[ny * w + nx] if (0 <= nx < w and 0 <= ny < h) else 1
+                one_sided.append((vid(*a), vid(*b), here, wall_texture(nv, light)))
+
+    out = ['namespace = "zdoom";']
+    for (vx, vy) in verts:
+        out.append(f'vertex {{ x = {vx}.0; y = {vy}.0; }}')
+    side = 0
+    for (v1, v2, sec, tex) in one_sided:
+        out.append(f'linedef {{ v1 = {v1}; v2 = {v2}; sidefront = {side}; '
+                   'blocking = true; }')
+        out.append(f'sidedef {{ sector = {sec}; texturemiddle = "{tex}"; }}')
+        side += 1
+    for (v1, v2, fs, bs, tex) in two_sided:
+        # Explodable secret wall as a solid MID-texture on a two-sided line
+        # (the "grate/fence" mechanic) — both sectors are open, so the wall is
+        # purely a texture + block flags. Shooting it dissolves it in place
+        # (ZScript clears the mid-texture + flags), just like Cat3D rewriting
+        # the tile value to floor. No door/lift.
+        out.append(f'linedef {{ v1 = {v1}; v2 = {v2}; sidefront = {side}; '
+                   f'sideback = {side + 1}; twosided = true; blocking = true; '
+                   'blockprojectiles = true; wrapmidtex = true; }')
+        out.append(f'sidedef {{ sector = {fs}; texturemiddle = "{tex}"; }}')
+        out.append(f'sidedef {{ sector = {bs}; texturemiddle = "{tex}"; }}')
+        side += 2
+    out.append('sector { texturefloor = "CFLOOR"; textureceiling = "CCEIL"; '
+               'heightfloor = 0; heightceiling = 64; lightlevel = 192; }')
+    for (ox, oy) in sorted(openable):              # open, marker-ceiling openables
+        out.append('sector { texturefloor = "CFLOOR"; textureceiling = '
+                   f'"{openable_marker(val(ox, oy))}"; '
+                   'heightfloor = 0; heightceiling = 64; lightlevel = 192; }')
+
+    facing_angle = {"north": 90, "east": 0, "south": 270, "west": 180}
+    for o in level["objects"]:
+        if o["kind"] == "player_start":
+            dx, dy = o["x"] * T + T // 2, (h - o["y"]) * T - T // 2
+            out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = 1; '
+                       f'angle = {facing_angle[o["facing"]]}; '
+                       'skill1 = true; skill2 = true; skill3 = true; '
+                       'skill4 = true; skill5 = true; single = true; '
+                       'coop = true; dm = true; }')
+        elif o["kind"] == "warp":
+            dx, dy = o["x"] * T + T // 2, (h - o["y"]) * T - T // 2
+            out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = 20024; '
+                       'skill1 = true; skill2 = true; skill3 = true; '
+                       'skill4 = true; skill5 = true; single = true; '
+                       'coop = true; dm = true; }')
+        elif o["kind"] == "monster":
+            ed = MONSTER_ED.get(o["type"])
+            if ed is None:
+                continue
+            dx, dy = o["x"] * T + T // 2, (h - o["y"]) * T - T // 2
+            # nemesis (boss) always present; others gated by difficulty
+            skills = (1, 2, 3) if o["type"] == "nemesis" else DIFF_SKILLS[o["diff"]]
+            flags = " ".join(f"skill{s} = true;" for s in skills)
+            out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {ed}; {flags} '
+                       'single = true; coop = true; dm = true; }')
+        elif o["kind"] == "bonus":
+            item = o["item"]
+            # scroll1..8 -> 20012..20019 (CatScroll1..8); other bonuses via table
+            ed = (20011 + int(item[6:]) if item.startswith("scroll")
+                  else BONUS_ED.get(item))
+            if ed is None:
+                continue
+            dx, dy = o["x"] * T + T // 2, (h - o["y"]) * T - T // 2
+            out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {ed}; '
+                       'skill1 = true; skill2 = true; skill3 = true; '
+                       'single = true; coop = true; dm = true; }')
+    return "\n".join(out) + "\n"
+
+
+def make_wad(mapname: str, textmap: str) -> bytes:
+    lumps = [(mapname, b""), ("TEXTMAP", textmap.encode()), ("ENDMAP", b"")]
+    data, directory, offset = b"", b"", 12
+    for name, payload in lumps:
+        directory += struct.pack("<II8s", offset if payload else 0,
+                                 len(payload), name.encode().ljust(8, b"\x00"))
+        data += payload
+        offset += len(payload)
+    return (struct.pack("<4sII", b"PWAD", len(lumps), 12 + len(data))
+            + data + directory)
+
+
+def main():
+    MAPS.mkdir(parents=True, exist_ok=True)
+    for f in MAPS.glob("*.wad"):
+        f.unlink()
+    files = sorted(LEVELS.glob("MAP*.json"))
+    if not files:
+        sys.exit("no extracted levels — run tools/extract_levels.py first")
+    for f in files:
+        idx = int("".join(c for c in f.stem if c.isdigit()))
+        mapname = f"MAP{idx + 1:02d}"       # extraction 0..19 -> MAP01..MAP20
+        level = json.loads(f.read_text())
+        (MAPS / f"map{idx + 1:02d}.wad").write_bytes(
+            make_wad(mapname, convert(level)))
+        gates = sum(1 for o in level["objects"] if o["kind"] == "warp")
+        print(f"{mapname}: {level['width']}x{level['height']} "
+              f"floor+walls, {gates} gate(s) -> maps/map{idx + 1:02d}.wad")
+
+
+if __name__ == "__main__":
+    main()
