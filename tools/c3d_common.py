@@ -82,7 +82,8 @@ def wall_meaning(v):
 # those tiles spawn the red demon, and tile 29 is instead the second red key.
 _BONUS = {5: "bolt", 6: "nuke", 7: "potion", 8: "rkey", 9: "ykey", 10: "gkey",
           11: "bkey", 21: "chest", 29: "rkey2",
-          58: "rgem", 59: "ggem", 60: "bgem", 61: "ygem", 62: "pgem"}
+          58: "rgem", 59: "ggem", 60: "bgem", 61: "ygem", 62: "pgem",
+          57: "ftime"}                        # freeze-time bonus (not a monster)
 
 # Abyss monsters: plane2 tile -> (type, difficulty), from ScanInfoPlane's
 # fall-through difficulty gating (C4_GAME.C). Each monster's higher tile values
@@ -99,7 +100,6 @@ _MON = {
     28: ("grelminar", "easy"),                       # boss, always
     52: ("zombie", "easy"), 53: ("zombie", "normal"),          # no hard variant
     49: ("spook", "easy"), 50: ("spook", "normal"), 51: ("spook", "hard"),
-    57: ("ftime", "easy"),                           # freeze-time creature, always
     55: ("skeleton", "easy"), 56: ("skeleton", "normal"),      # no hard variant
     63: ("wetman", "easy"), 64: ("wetman", "normal"), 65: ("wetman", "hard"),
     66: ("eye", "easy"), 67: ("eye", "normal"), 68: ("eye", "hard"),

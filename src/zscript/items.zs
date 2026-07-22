@@ -119,6 +119,23 @@ class AbyssScroll6 : AbyssScroll {}
 class AbyssScroll7 : AbyssScroll {}
 class AbyssScroll8 : AbyssScroll {}
 
+// ---- freeze-time bonus (SpawnFTime): stops all monster think for MAXFREEZETIME
+// (~50s), like a time-stop. GZDoom's PowerTimeFreezer freezes everything but the
+// player, matching the original's "Stops all think (except player)". ----------
+class AbyssTimeFreezer : PowerTimeFreezer
+{
+    Default { Powerup.Duration -50; }       // negative = seconds
+}
+class AbyssFreezeTime : CustomInventory
+{
+    Default { Inventory.PickupMessage "Time freezes!"; +COUNTITEM; }
+    States
+    {
+    Spawn: FTIM AB 8; loop;
+    Pickup: TNT1 A 0 A_GiveInventory("AbyssTimeFreezer", 1); stop;
+    }
+}
+
 // ---- treasure chest: random ammo (GiveChest: random(4) bolts, random(3)
 // nukes, random(2) potions) -------------------------------------------------
 class AbyssChest : CustomInventory

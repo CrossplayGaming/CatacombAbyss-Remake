@@ -22,8 +22,11 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   - The 1-damage tap-fire vs high-HP foes (demons/boss = 50-100 hits) — likely
     feels weak; intended answer is wiring the bolt/nuke item bursts (not yet done).
   - Spook (translucent, fades on death), bat/eye (flying), boss death anim.
-  - Still deferred (special spawns): wet man (rises from water), wall skeleton
-    (emerges from wall), freeze-time creature.
+  - Still deferred (2 special-spawn foes): wet man (submerge→peek→rise→attack→
+    sink cycle), wall skeleton (emerges from a WALL_SKELETON_CODE wall). Left
+    gated off until testable by hand — too state-machine-heavy to build blind.
+- **Freeze-time bonus** (was miswired as a monster; it's a pickup) — grants a
+  ~50s time-stop that freezes all monsters. Verify pickup + the freeze effect.
 
 ## 🅿️ Parking lot (future phases)
 - **"Original Feel" mode** (revisit when building the menus): a toggle bundling

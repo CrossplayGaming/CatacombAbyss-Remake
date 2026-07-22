@@ -95,6 +95,7 @@ DoomEdNums
     20032 = "AbyssGemB"
     20033 = "AbyssGemY"
     20034 = "AbyssGemP"
+    20035 = "AbyssFreezeTime"
     20040 = "AbyssDoor"
     20041 = "AbyssExpWall"
     20025 = "AbyssBat"

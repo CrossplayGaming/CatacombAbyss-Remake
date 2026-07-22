@@ -50,7 +50,7 @@ BONUS_ED = {"bolt": 20005, "nuke": 20006, "potion": 20007, "rkey": 20008,
             "ykey": 20009, "gkey": 20010, "bkey": 20011, "chest": 20021,
             "rkey2": 20029,
             "rgem": 20030, "ggem": 20031, "bgem": 20032, "ygem": 20033,
-            "pgem": 20034}
+            "pgem": 20034, "ftime": 20035}
 
 
 def is_floor(v):
