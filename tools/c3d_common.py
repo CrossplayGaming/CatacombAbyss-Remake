@@ -84,21 +84,30 @@ _BONUS = {5: "bolt", 6: "nuke", 7: "potion", 8: "rkey", 9: "ykey", 10: "gkey",
           11: "bkey", 21: "chest", 29: "rkey2",
           58: "rgem", 59: "ggem", 60: "bgem", 61: "ygem", 62: "pgem"}
 
-# Abyss monsters. The core five keep the easy/normal/hard tile banding
-# (22-27 / 36-40 / 41-45). The Abyss-only creatures have their own tile triples
-# with no clear difficulty split, so they spawn on all skills for now (tuned when
-# the monster phase lands). Tombstones (46-48) are decorations, handled above.
-_MON_EASY = {22: "troll", 23: "orc", 25: "bat", 26: "demon", 27: "mage",
-             28: "grelminar",
-             20: "reddemon", 24: "reddemon", 30: "reddemon",
-             49: "spook", 50: "spook", 51: "spook",
-             52: "zombie", 53: "zombie",
-             55: "skeleton", 56: "skeleton", 57: "ftime",
-             63: "wetman", 64: "wetman", 65: "wetman",
-             66: "eye", 67: "eye", 68: "eye",
-             69: "wallskeleton", 70: "wallskeleton", 71: "wallskeleton"}
-_MON_NORM = {36: "troll", 37: "orc", 38: "bat", 39: "demon", 40: "mage"}
-_MON_HARD = {41: "troll", 42: "orc", 43: "bat", 44: "demon", 45: "mage"}
+# Abyss monsters: plane2 tile -> (type, difficulty), from ScanInfoPlane's
+# fall-through difficulty gating (C4_GAME.C). Each monster's higher tile values
+# are the hard/normal-only variants; the base value always spawns. 'easy' spawns
+# on all skills, 'normal' on normal+hard, 'hard' on hard only. Tombstones (46-48)
+# are decorations, handled above.
+_MON = {
+    # core five: easy / normal / hard
+    22: ("troll", "easy"), 36: ("troll", "normal"), 41: ("troll", "hard"),
+    23: ("orc", "easy"), 37: ("orc", "normal"), 42: ("orc", "hard"),
+    25: ("bat", "easy"), 38: ("bat", "normal"), 43: ("bat", "hard"),
+    26: ("demon", "easy"), 39: ("demon", "normal"), 44: ("demon", "hard"),
+    27: ("mage", "easy"), 40: ("mage", "normal"), 45: ("mage", "hard"),
+    28: ("grelminar", "easy"),                       # boss, always
+    52: ("zombie", "easy"), 53: ("zombie", "normal"),          # no hard variant
+    49: ("spook", "easy"), 50: ("spook", "normal"), 51: ("spook", "hard"),
+    57: ("ftime", "easy"),                           # freeze-time creature, always
+    55: ("skeleton", "easy"), 56: ("skeleton", "normal"),      # no hard variant
+    63: ("wetman", "easy"), 64: ("wetman", "normal"), 65: ("wetman", "hard"),
+    66: ("eye", "easy"), 67: ("eye", "normal"), 68: ("eye", "hard"),
+    69: ("wallskeleton", "easy"), 70: ("wallskeleton", "normal"),
+    71: ("wallskeleton", "hard"),
+    20: ("reddemon", "easy"), 24: ("reddemon", "easy"),        # all always
+    30: ("reddemon", "easy"),
+}
 
 def info_meaning(v):
     """Return dict describing a plane2 tile value, or None for empty."""
@@ -115,12 +124,9 @@ def info_meaning(v):
         return {"kind": "warp", "variant": 0 if v == 54 else v - 30}
     if 46 <= v <= 48:
         return {"kind": "decoration", "type": "tombstone", "variant": v - 46}
-    if v in _MON_EASY:
-        return {"kind": "monster", "type": _MON_EASY[v], "diff": "easy"}
-    if v in _MON_NORM:
-        return {"kind": "monster", "type": _MON_NORM[v], "diff": "normal"}
-    if v in _MON_HARD:
-        return {"kind": "monster", "type": _MON_HARD[v], "diff": "hard"}
+    if v in _MON:
+        t, diff = _MON[v]
+        return {"kind": "monster", "type": t, "diff": diff}
     return {"kind": "unknown", "value": v}
 
 # graphics chunk names (GFXE_C3D.H). Only the meaningful ones; others -> generic.

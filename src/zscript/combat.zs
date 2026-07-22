@@ -13,7 +13,7 @@ class AbyssPShot : Actor
         Radius 6;
         Height 6;
         Speed 20;
-        Damage 1;
+        DamageFunction (1);         // SHOTDAMAGE = 1 exactly (no Doom 1..8 roll)
         Projectile;                 // +MISSILE +NOGRAVITY +DROPOFF, dies on impact
         +ZDOOMTRANS
         RenderStyle "Add";

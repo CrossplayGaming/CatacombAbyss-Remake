@@ -32,11 +32,13 @@ DOOR_LETTER = {"red": "R", "yellow": "Y", "green": "G", "blue": "B"}
 
 # monster type -> DoomEd number (keep in sync with MAPINFO DoomEdNums)
 MONSTER_ED = {"orc": 20023, "troll": 20022, "bat": 20025, "demon": 20026,
-              "mage": 20027, "nemesis": 20028}
-# Monster actors don't exist yet (combat is a later phase) and the user is
-# iterating on items/HUD without foes underfoot, so no monster things are placed
-# until their classes land -- add a type here as each monster is implemented.
-IMPLEMENTED_MONSTERS = set()
+              "mage": 20027, "nemesis": 20028, "grelminar": 20028,
+              "zombie": 20050, "spook": 20051, "skeleton": 20052,
+              "wallskeleton": 20053, "wetman": 20054, "eye": 20055,
+              "reddemon": 20056}
+# Only monsters whose actor classes exist get placed; the rest stay gated off
+# until their classes land (add each type here as it is implemented).
+IMPLEMENTED_MONSTERS = {"zombie", "spook", "bat"}
 # ScanInfoPlane difficulty gating -> UDMF skill flags (skill1=easy, 2=normal,
 # 3=hard). 'easy' spawns spawn on all skills; 'normal' on normal+hard; 'hard'
 # on hard only; nemesis always.
