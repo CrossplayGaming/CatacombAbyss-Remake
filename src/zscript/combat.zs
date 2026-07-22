@@ -51,6 +51,38 @@ class AbyssPShot : Actor
     }
 }
 
+// Big player shot (bigpshotobj): the nuke's radial projectile. Same as the basic
+// shot but BIGSHOTDAMAGE 3 and larger; still dissolves removable walls.
+class AbyssBigShot : AbyssPShot
+{
+    Default { DamageFunction (3); Scale 1.6; Radius 8; }
+}
+
+// Bolt burst (CastBolt): NUMBOLTS(10) shots streamed forward, one every BOLTTICS
+// (6@70Hz -> 3@35Hz), from the player's facing.
+class AbyssBoltStream : Actor
+{
+    Actor shooter;
+    int left;
+    Default { +NOINTERACTION +NOBLOCKMAP +NOGRAVITY; }
+    override void PostBeginPlay() { Super.PostBeginPlay(); left = 10; }
+    States
+    {
+    Spawn:
+        TNT1 A 3
+        {
+            if (!shooter || left <= 0) { Destroy(); return; }
+            double a = angle;
+            let b = AbyssPShot(Actor.Spawn("AbyssPShot",
+                shooter.Vec3Offset(cos(a) * 20, sin(a) * 20, 20)));
+            if (b) { b.target = shooter; b.angle = a;
+                     b.vel = (cos(a) * b.Speed, sin(a) * b.Speed, 0); }
+            left--;
+        }
+        loop;
+    }
+}
+
 // Enemy projectiles (C4 eshot/mshot/gshot). They damage the player on contact
 // but do NOT dissolve walls (only the player's shot does). Speeds are the C4
 // fixed values / 512; damage is exact (ESHOTDAMAGE 1, MSHOTDAMAGE 2, gshot 25).

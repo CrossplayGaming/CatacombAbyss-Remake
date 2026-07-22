@@ -19,6 +19,11 @@ shift +speed
 ctrl +attack
 space +use
 
+// item use (Catacomb dedicated keys: Z bolt, X nuke, C potion)
+z "netevent abyss_bolt"
+x "netevent abyss_nuke"
+c "netevent abyss_heal"
+
 // HUD detail: + shrinks the panel (full -> minimal -> none), - grows it
 equals sizeup
 kp+ sizeup

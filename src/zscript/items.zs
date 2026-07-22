@@ -64,7 +64,18 @@ class AbyssBolt : Inventory
         Inventory.MaxAmount 99;
         Inventory.PickupMessage "Picked up a bolt.";
         Inventory.PickupSound "";
+        +INVENTORY.INVBAR
         +COUNTITEM
+    }
+    override bool Use(bool pickup)
+    {
+        if (Owner)
+        {
+            let s = AbyssBoltStream(Actor.Spawn("AbyssBoltStream", Owner.pos));
+            if (s) { s.shooter = Owner; s.angle = Owner.angle; }
+            return true;
+        }
+        return false;
     }
     States { Spawn: BOLT ABC 8; loop; }
 }
@@ -75,9 +86,42 @@ class AbyssNuke : Inventory
         Inventory.MaxAmount 99;
         Inventory.PickupMessage "Picked up a nuke.";
         Inventory.PickupSound "";
+        +INVENTORY.INVBAR
         +COUNTITEM
     }
+    override bool Use(bool pickup)
+    {
+        if (Owner)
+        {
+            for (int i = 0; i < 16; i++)     // 16 big shots, every 22.5 degrees
+            {
+                double a = i * (360.0 / 16);
+                let b = AbyssBigShot(Actor.Spawn("AbyssBigShot",
+                    Owner.Vec3Offset(cos(a) * 20, sin(a) * 20, 20)));
+                if (b) { b.target = Owner; b.angle = a;
+                         b.vel = (cos(a) * b.Speed, sin(a) * b.Speed, 0); }
+            }
+            return true;
+        }
+        return false;
+    }
     States { Spawn: NUKE ABC 8; loop; }
+}
+
+// Item-use binds (C original: Z bolt, X nuke, C potion) routed via netevents.
+class AbyssItemHandler : EventHandler
+{
+    override void NetworkProcess(ConsoleEvent e)
+    {
+        PlayerInfo p = players[e.player];
+        if (!p || !p.mo) return;
+        Inventory it = null;
+        if (e.name == "abyss_bolt")      it = p.mo.FindInventory("AbyssBolt");
+        else if (e.name == "abyss_nuke") it = p.mo.FindInventory("AbyssNuke");
+        else if (e.name == "abyss_heal") it = p.mo.FindInventory("AbyssPotion");
+        else return;
+        if (it) p.mo.UseInventory(it);
+    }
 }
 
 // ---- gems: one of each colour (GiveGem sets a radar-power timer; here we just

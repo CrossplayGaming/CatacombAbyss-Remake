@@ -27,6 +27,11 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
     gated off until testable by hand — too state-machine-heavy to build blind.
 - **Freeze-time bonus** (was miswired as a monster; it's a pickup) — grants a
   ~50s time-stop that freezes all monsters. Verify pickup + the freeze effect.
+- **Bolt / nuke / potion item use** — the real firepower (addresses weak tap-fire):
+  - **Z** = bolt: 10-shot stream forward (needs bolts). **X** = nuke: 16 big shots
+    radially, screen-clearer (needs nukes). **C** = potion: heal to full.
+  - Verify each fires/heals, consumes the item, and that bolt/nuke shots also open
+    destructable walls. (Config regenerated so Z/X/C are bound.)
 
 ## 🅿️ Parking lot (future phases)
 - **"Original Feel" mode** (revisit when building the menus): a toggle bundling
