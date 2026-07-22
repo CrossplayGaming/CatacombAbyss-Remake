@@ -44,3 +44,32 @@ map MAP01 "The Catacomb Abyss"
 {
     levelnum = 1
 }
+
+// info-plane spawns -> actor classes (must match convert_udmf's BONUS_ED and the
+// scroll mapping 20012..20019). Monsters/warp numbers are reserved for later
+// phases; their classes arrive with combat.
+DoomEdNums
+{
+    20005 = "AbyssBolt"
+    20006 = "AbyssNuke"
+    20007 = "AbyssPotion"
+    20008 = "AbyssRKey"
+    20009 = "AbyssYKey"
+    20010 = "AbyssGKey"
+    20011 = "AbyssBKey"
+    20012 = "AbyssScroll1"
+    20013 = "AbyssScroll2"
+    20014 = "AbyssScroll3"
+    20015 = "AbyssScroll4"
+    20016 = "AbyssScroll5"
+    20017 = "AbyssScroll6"
+    20018 = "AbyssScroll7"
+    20019 = "AbyssScroll8"
+    20021 = "AbyssChest"
+    20029 = "AbyssRKey2"
+    20030 = "AbyssGemR"
+    20031 = "AbyssGemG"
+    20032 = "AbyssGemB"
+    20033 = "AbyssGemY"
+    20034 = "AbyssGemP"
+}

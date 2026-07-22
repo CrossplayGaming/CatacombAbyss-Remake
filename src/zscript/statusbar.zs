@@ -67,13 +67,19 @@ class AbyssStatusBar : BaseStatusBar
         Fill(interior, cx, cy, cw, ch, -1);
     }
 
-    // preview: pretend one/several of each colour are held. Later -> real key
-    // inventory (CountInv), and only collected colours appear.
-    int keyCount(int i) { static const int C[] = {1, 2, 1, 3}; return C[i]; }
+    // real key inventory: keys count up to 99; only collected colours appear.
+    int keyCount(int i)
+    {
+        static const String KC[] = { "AbyssRKey", "AbyssYKey", "AbyssGKey", "AbyssBKey" };
+        return CPlayer.mo.CountInv(KC[i]);
+    }
 
-    // gems are boolean (collected or not, no count). Preview: all five. Later
-    // -> the player's real gem state.
-    bool gemHas(int i) { return true; }
+    // gems are boolean (one of each colour, collected or not).
+    bool gemHas(int i)
+    {
+        static const String GC[] = { "AbyssGemR", "AbyssGemG", "AbyssGemB", "AbyssGemY", "AbyssGemP" };
+        return CPlayer.mo.CountInv(GC[i]) > 0;
+    }
 
     // ---- full panel (shrunk, floating, transparent sides) ----
     Vector2 at(double lx, double ly) { return (BX + lx * SC, BY + ly * SC); }
@@ -92,8 +98,13 @@ class AbyssStatusBar : BaseStatusBar
         DrawImage("ASTATUS", at(0, 0), DI_ITEM_LEFT_TOP, 1.0, (-1, -1), (SC, SC));
         DrawImage("AFACE" .. faceNum(), at(64, 14), DI_ITEM_LEFT_TOP, 1.0, (-1, -1), (SC, SC));
         num(CPlayer.mo.health, 72, 57);
-        num(0, 136, 18); num(0, 136, 36); num(0, 136, 54);
-        num(0, 160, 30); num(0, 184, 57); num(0, 184, 30); num(0, 160, 57);
+        // bolts / nukes / potions (right of the face)
+        num(CPlayer.mo.CountInv("AbyssBolt"),   136, 18);
+        num(CPlayer.mo.CountInv("AbyssNuke"),   136, 36);
+        num(CPlayer.mo.CountInv("AbyssPotion"), 136, 54);
+        // keys R / Y / G / B (from key_x*8, key_y in C4_WIZ_ABS.C)
+        num(keyCount(0), 160, 30); num(keyCount(1), 184, 57);
+        num(keyCount(2), 184, 30); num(keyCount(3), 160, 57);
     }
 
     // ---- minimal: framed health + counted keys + framed radar ----

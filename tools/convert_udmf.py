@@ -33,15 +33,21 @@ DOOR_LETTER = {"red": "R", "yellow": "Y", "green": "G", "blue": "B"}
 # monster type -> DoomEd number (keep in sync with MAPINFO DoomEdNums)
 MONSTER_ED = {"orc": 20023, "troll": 20022, "bat": 20025, "demon": 20026,
               "mage": 20027, "nemesis": 20028}
+# Monster actors don't exist yet (combat is a later phase) and the user is
+# iterating on items/HUD without foes underfoot, so no monster things are placed
+# until their classes land -- add a type here as each monster is implemented.
+IMPLEMENTED_MONSTERS = set()
 # ScanInfoPlane difficulty gating -> UDMF skill flags (skill1=easy, 2=normal,
 # 3=hard). 'easy' spawns spawn on all skills; 'normal' on normal+hard; 'hard'
 # on hard only; nemesis always.
 DIFF_SKILLS = {"easy": (1, 2, 3), "normal": (2, 3), "hard": (3,)}
 
-# bonus item -> DoomEd number (MAPINFO). Scrolls (scroll1..8) all -> CatScroll.
+# bonus item -> DoomEd number (MAPINFO). Scrolls (scroll1..8) -> 20012..20019.
 BONUS_ED = {"bolt": 20005, "nuke": 20006, "potion": 20007, "rkey": 20008,
             "ykey": 20009, "gkey": 20010, "bkey": 20011, "chest": 20021,
-            "goal": 20020}
+            "rkey2": 20029,
+            "rgem": 20030, "ggem": 20031, "bgem": 20032, "ygem": 20033,
+            "pgem": 20034}
 
 
 def is_floor(v):
@@ -234,7 +240,7 @@ def convert(level: dict) -> str:
                        'coop = true; dm = true; }')
         elif o["kind"] == "monster":
             ed = MONSTER_ED.get(o["type"])
-            if ed is None:
+            if ed is None or o["type"] not in IMPLEMENTED_MONSTERS:
                 continue
             dx, dy = o["x"] * T + T // 2, (h - o["y"]) * T - T // 2
             # nemesis (boss) always present; others gated by difficulty
