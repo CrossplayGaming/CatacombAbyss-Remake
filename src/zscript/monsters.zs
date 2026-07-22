@@ -237,14 +237,19 @@ class AbyssEye : AbyssMonster
     Default
     {
         Health 14; Speed 2.3; Radius 18; Height 32;
-        +NOGRAVITY +FLOAT
+        +NOGRAVITY                  // flies; no +FLOAT (that pinned it to the floor)
         PainChance 100;
+    }
+    override void PostBeginPlay()
+    {
+        Super.PostBeginPlay();
+        SetZ(pos.z + 28);           // hover at ~eye level (hitbox then meets shots)
     }
     States
     {
     Spawn:    EYE0 A 10 A_Look; loop;
     See:      EYE0 ABC 6 A_Chase; loop;
-    Missile:  EYE0 A 8 A_FaceTarget; EYE0 A 8 A_SpawnProjectile("AbyssEyeShot", 32); goto See;
+    Missile:  EYE0 A 8 A_FaceTarget; EYE0 A 8 A_SpawnProjectile("AbyssEyeShot", 8); goto See;
     Pain:     EYE0 D 4 A_Pain; EYE0 E 4; goto See;
     Death:    EYE0 F 8; EYE0 G 8 A_Scream; EYE0 H 8 A_NoBlocking; EYE0 H -1; stop;
     }

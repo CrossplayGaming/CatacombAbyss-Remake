@@ -63,7 +63,9 @@ class AbyssPlayer : PlayerPawn
     bool prevAtk;
     void FireShot()
     {
-        Vector3 sp = pos + (cos(angle) * (radius + 8), sin(angle) * (radius + 8), 20);
+        // fire from eye level (ViewHeight 32) so shots travel at the crosshair
+        // height and reach eye-level foes like the bat, not along the floor.
+        Vector3 sp = pos + (cos(angle) * (radius + 8), sin(angle) * (radius + 8), 32);
         let sh = AbyssPShot(Spawn("AbyssPShot", sp, ALLOW_REPLACE));
         if (sh)
         {

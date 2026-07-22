@@ -97,7 +97,7 @@ class AbyssNuke : Inventory
             {
                 double a = i * (360.0 / 16);
                 let b = AbyssBigShot(Actor.Spawn("AbyssBigShot",
-                    Owner.Vec3Offset(cos(a) * 20, sin(a) * 20, 20)));
+                    Owner.Vec3Offset(cos(a) * 20, sin(a) * 20, 32)));   // eye level
                 if (b) { b.target = Owner; b.angle = a;
                          b.vel = (cos(a) * b.Speed, sin(a) * b.Speed, 0); }
             }

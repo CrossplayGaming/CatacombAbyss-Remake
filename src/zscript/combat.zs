@@ -74,7 +74,7 @@ class AbyssBoltStream : Actor
             if (!shooter || left <= 0) { Destroy(); return; }
             double a = angle;
             let b = AbyssPShot(Actor.Spawn("AbyssPShot",
-                shooter.Vec3Offset(cos(a) * 20, sin(a) * 20, 20)));
+                shooter.Vec3Offset(cos(a) * 20, sin(a) * 20, 32)));   // eye level
             if (b) { b.target = shooter; b.angle = a;
                      b.vel = (cos(a) * b.Speed, sin(a) * b.Speed, 0); }
             left--;
@@ -130,20 +130,22 @@ class AbyssExpWall : AbyssOpenable
         if (dissolved)
             return;
         dissolved = true;
-        // flood to the connected run first — each crumbles on its own
-        Array<AbyssExpWall> run;
+        SetStateLabel("Crumble");
+    }
+
+    // Blow up adjacent removable walls (T_WallDie's neighbour check), each of which
+    // starts its OWN crumble -- fired partway through this tile's crumble so a
+    // multi-tile secret wall cascades outward rather than vanishing all at once.
+    void ChainRun()
+    {
         let it = ThinkerIterator.Create("AbyssExpWall");
         Actor a;
         while (a = Actor(it.Next()))
         {
             let e = AbyssExpWall(a);
             if (e != self && !e.dissolved && Distance2D(e) < 72)
-                run.push(e);
+                e.Dissolve();
         }
-        for (int i = 0; i < run.Size(); i++)
-            if (run[i])
-                run[i].Dissolve();
-        SetStateLabel("Crumble");
     }
 
     // Set this tile's boundary (two-sided) mid-textures to a rubble frame, keeping
@@ -170,10 +172,17 @@ class AbyssExpWall : AbyssOpenable
     Spawn:
         TNT1 A -1;
         stop;
+    // Exact C4 s_walldie timing: EXPWALL1 through walldie1+3 (20 tics @35), the
+    // chain fires between them (T_WallDie temp1==1), EXPWALL2 for walldie5 (10),
+    // then gone at walldie6 -- 30 tics, staying solid until the final clear.
     Crumble:
-        TNT1 A 20 { SetRubble("AW023"); }   // EXPWALL1 rubble (still solid)
-        TNT1 A 10 { SetRubble("AW024"); }   // EXPWALL2 rubble
-        TNT1 A 0  { OpenSector(); }          // clear + unblock -> open floor
+        TNT1 A 0  { SetRubble("AW023"); }   // EXPWALL1 rubble (still solid)
+        TNT1 A 10;                           // s_walldie1
+        TNT1 A 0  { ChainRun(); }            // s_walldie2: cascade to the run
+        TNT1 A 10;                           // s_walldie3
+        TNT1 A 0  { SetRubble("AW024"); }   // s_walldie4: EXPWALL2 rubble
+        TNT1 A 10;                           // s_walldie5
+        TNT1 A 0  { OpenSector(); }          // s_walldie6: clear + unblock -> floor
         stop;
     }
 }

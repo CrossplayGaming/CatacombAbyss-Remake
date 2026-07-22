@@ -9,11 +9,11 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
 - Combat: firing, destructable walls open the way, keys reachable, exit works.
 
 ## ⏳ Pending your playtest
-- **Wall destruction animation** — now a faithful crumble: the wall texture cycles
-  through the real rubble frames (EXPWALL1 -> EXPWALL2) while staying solid, then
-  clears to open floor (matches C4 ExplodeWall/s_walldie). Was an instant-vanish +
-  single PEXP flash before. Confirm it reads as a crumble; note the original plays
-  it ONCE (2 rubble frames), not a repeating multi-flash loop.
+- **Wall destruction animation** — faithful crumble: the wall texture cycles the
+  real rubble frames (EXPWALL1 -> EXPWALL2) staying solid, then clears to floor
+  (matches C4 ExplodeWall/s_walldie). Multi-tile secret walls now **cascade**
+  (crumble tile-by-tile), matching Cat3D's proven version. Confirm the crumble +
+  the cascade on a wide secret wall.
 - **Door-key fix** — the gate to the blue key now correctly wants GREEN, and the
   level exit wants BLUE (was mislabeled red during your run). Verify the corrected
   chain in Towne Cemetary: red+green from walls → green gate → blue key → exit.
@@ -31,6 +31,10 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
     right, and the trigger range feels right.
   - **Bat height** — raised to hover ~eye level (was flying along the floor).
     Confirm the height (SetZ +28) looks right; easy to tune.
+  - **Shots now fire from eye level** (were flying at Z+20, below the raised bat's
+    hitbox, so shots missed it). Player shot / bolt / nuke all originate at Z32
+    now. The eye got the same flyer treatment (no +FLOAT, hovers). Confirm bats AND
+    eyes are hittable again, and that ground foes still take hits fine.
   - **Bat death** — now vanishes after its 2 death frames (was leaving a floating
     corpse). Confirm no lingering debris.
   - AI feel/pacing generally; shooter cadence + projectile aim; boss death anim.

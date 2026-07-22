@@ -37,9 +37,9 @@ class AbyssOpenable : Actor
             ln.sidedef[0].SetTexture(Side.mid, none);
             if (ln.sidedef[1])
                 ln.sidedef[1].SetTexture(Side.mid, none);
-            ln.flags &= ~Line.ML_BLOCKING;
-            ln.flags &= ~Line.ML_BLOCKEVERYTHING;
-            ln.flags &= ~Line.ML_BLOCKPROJECTILE;
+            ln.flags &= ~(Line.ML_BLOCKING | Line.ML_BLOCKEVERYTHING
+                          | Line.ML_BLOCKPROJECTILE | Line.ML_BLOCKSIGHT
+                          | Line.ML_BLOCK_PLAYERS | Line.ML_BLOCKMONSTERS);
         }
     }
 }
