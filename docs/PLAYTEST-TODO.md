@@ -106,6 +106,12 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   intermission stats screen between levels is removed (the original fizzles
   straight into the next level).
 
+- **Minimal-HUD relayout (NEW)** — the item strip no longer runs toward the hand:
+  two short rows beside the face frame (items = top half, keys = bottom half),
+  counts beside each icon, and everything ~15% smaller (MS=0.85 in DrawMinimal —
+  one knob to tune). Confirm with a full inventory that nothing crowds the hand,
+  and that the sizing feels right.
+
 ## 🅿️ Parking lot (future phases)
 - **N/W difficulty-selection screen** (menus phase): the original opens with the
   villain offering Novice (N) / Warrior (W) — a start screen (likely in the SHP*

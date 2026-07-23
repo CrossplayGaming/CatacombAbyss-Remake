@@ -120,69 +120,81 @@ class AbyssStatusBar : BaseStatusBar
         double L, R, aspx;
         [L, R, aspx] = GetEdges();
 
+        // everything in the minimal HUD wears this shrink
+        double MS = 0.85;
+
         // health: framed face + %  (bottom-left)
         Vector2 fs = texsize("AFACE1");
-        double fx = L + 14 + PAD, fy = 200 - fs.y - PAD - 18;
-        Frame(fx, fy, fs.x, fs.y, C_DARK);
-        DrawImage("AFACE" .. faceNum(), (fx, fy), DI_ITEM_LEFT_TOP);
+        double fw = fs.x * MS, fh = fs.y * MS;
+        double fx = L + 12 + PAD, fy = 200 - fh - PAD - 16;
+        Frame(fx, fy, fw, fh, C_DARK);
+        DrawImage("AFACE" .. faceNum(), (fx, fy), DI_ITEM_LEFT_TOP,
+                  1.0, (-1, -1), (MS, MS));
         DrawString(mFont, String.Format("%d%%", CPlayer.mo.health),
-                   (fx - PAD + 1, 200 - 13), DI_TEXT_ALIGN_LEFT);
+                   (fx - PAD + 1, 200 - 12), DI_TEXT_ALIGN_LEFT,
+                   Font.CR_UNTRANSLATED, 1.0, -1, 4, (MS, MS));
 
-        // keys: small, right of the health, count under each collected key
-        static const String KT[] = { "AKEYR", "AKEYY", "AKEYG", "AKEYB" };
-        double ks = 0.62;
-        Vector2 kz = texsize("AKEYR");
-        double kw = kz.x * ks, kh = kz.y * ks, gap = 5;
-        double kx = fx + fs.x + PAD + 12;
-        double ky = 200 - kh - 16;
-        double baseline = 200 - 16;              // shared bottom edge for the row
-        for (int i = 0; i < 4; i++)
-        {
-            int c = keyCount(i);
-            if (c <= 0) continue;
-            double x = kx + i * (kw + gap);
-            DrawImage(KT[i], (x, ky), DI_ITEM_LEFT_TOP, 1.0, (-1, -1), (ks, ks));
-            DrawString(mFont, "" .. c, (x + kw / 2, baseline + 2),
-                       DI_TEXT_ALIGN_CENTER, Font.CR_UNTRANSLATED, 1.0, -1, 4, (0.72, 0.72));
-        }
+        // two short rows beside the frame, so the strip never reaches the hand:
+        //   top half  = items (bolt / nuke / potion),  bottom half = keys.
+        // Each entry is an icon (scaled to the row) with its count beside it.
+        double rowX = fx + fw + PAD + 8;
+        double topCy = fy + fh * 0.25;           // centre of the top half
+        double botCy = fy + fh * 0.75;           // centre of the bottom half
+        double rowH  = fh * 0.46;                // icon height within a half
 
-        // the other collectibles (bolts / nukes / potions) continue the same row,
-        // bottom-aligned with the keys and counted the same way.
         static const String IT[]   = { "ABOLT", "ANUKE", "APOTN" };
         static const String ICLS[] = { "AbyssBolt", "AbyssNuke", "AbyssPotion" };
-        double ix = kx + 4 * (kw + gap) + 10;
+        double x = rowX;
         for (int i = 0; i < 3; i++)
         {
             int c = CPlayer.mo.CountInv(ICLS[i]);
             if (c <= 0) continue;
             Vector2 iz = texsize(IT[i]);
-            double iw = iz.x * ks, ih = iz.y * ks;
-            DrawImage(IT[i], (ix, baseline - ih), DI_ITEM_LEFT_TOP,
-                      1.0, (-1, -1), (ks, ks));
-            DrawString(mFont, "" .. c, (ix + iw / 2, baseline + 2),
-                       DI_TEXT_ALIGN_CENTER, Font.CR_UNTRANSLATED, 1.0, -1, 4, (0.72, 0.72));
-            ix += iw + gap;
+            double s = rowH / iz.y;
+            double iw = iz.x * s;
+            DrawImage(IT[i], (x, topCy - rowH / 2), DI_ITEM_LEFT_TOP,
+                      1.0, (-1, -1), (s, s));
+            DrawString(mFont, "" .. c, (x + iw + 2, topCy - 3),
+                       DI_TEXT_ALIGN_LEFT, Font.CR_UNTRANSLATED, 1.0, -1, 4, (0.6, 0.6));
+            x += iw + 12;
+        }
+
+        static const String KT[]   = { "AKEYR", "AKEYY", "AKEYG", "AKEYB" };
+        x = rowX;
+        for (int i = 0; i < 4; i++)
+        {
+            int c = keyCount(i);
+            if (c <= 0) continue;
+            Vector2 kz = texsize(KT[i]);
+            double s = rowH / kz.y;
+            double kw = kz.x * s;
+            DrawImage(KT[i], (x, botCy - rowH / 2), DI_ITEM_LEFT_TOP,
+                      1.0, (-1, -1), (s, s));
+            DrawString(mFont, "" .. c, (x + kw + 2, botCy - 3),
+                       DI_TEXT_ALIGN_LEFT, Font.CR_UNTRANSLATED, 1.0, -1, 4, (0.6, 0.6));
+            x += kw + 12;
         }
 
         // radar: framed dial + dark fill  (bottom-right)
         Vector2 ds = texsize("ARADAR");
-        double dx = R - ds.x - PAD - 16, dy = 200 - ds.y - PAD - 16;
+        double dw = ds.x * MS, dh = ds.y * MS;
+        double dx = R - dw - PAD - 14, dy = 200 - dh - PAD - 14;
 
         // gems: collected gems as floating icons, in a row just left of the radar
         static const String GT[] = { "AGEMR", "AGEMG", "AGEMB", "AGEMY", "AGEMP" };
-        double gs = 0.72;
+        double gs = 0.72 * MS;
         Vector2 gz = texsize("AGEMR");
         double gw = gz.x * gs, gh = gz.y * gs, ggap = 3;
         double gemsW = 5 * (gw + ggap) - ggap;
-        double gx = dx - PAD - gemsW - 14;
-        double gy = 200 - gh - 15;
+        double gx = dx - PAD - gemsW - 12;
+        double gy = 200 - gh - 14;
         for (int i = 0; i < 5; i++)
             if (gemHas(i))
                 DrawImage(GT[i], (gx + i * (gw + ggap), gy), DI_ITEM_LEFT_TOP,
                           1.0, (-1, -1), (gs, gs));
 
-        Frame(dx, dy, ds.x, ds.y, C_DARK);
-        DrawImage("ARADAR", (dx, dy), DI_ITEM_LEFT_TOP);
+        Frame(dx, dy, dw, dh, C_DARK);
+        DrawImage("ARADAR", (dx, dy), DI_ITEM_LEFT_TOP, 1.0, (-1, -1), (MS, MS));
     }
 
     // true screen edges in statusbar-x (from Cat3D's CatStatusBar)
