@@ -11,7 +11,7 @@ class AbyssKey : Inventory
     Default
     {
         Inventory.MaxAmount 99;
-        Inventory.PickupSound "";
+        Inventory.PickupSound "abyss/getkey";
         +COUNTITEM
     }
 }
@@ -31,7 +31,7 @@ class AbyssRKey2 : CustomInventory
     States
     {
     Spawn: RKY2 A -1; stop;
-    Pickup: TNT1 A 0 A_GiveInventory("AbyssRKey", 1); stop;
+    Pickup: TNT1 A 0 { A_GiveInventory("AbyssRKey", 1); A_StartSound("abyss/getkey", CHAN_AUTO); } stop;
     }
 }
 
@@ -42,13 +42,13 @@ class AbyssPotion : Inventory
     {
         Inventory.MaxAmount 99;
         Inventory.PickupMessage "Picked up a healing potion.";
-        Inventory.PickupSound "";
+        Inventory.PickupSound "abyss/getpotion";
         +INVENTORY.INVBAR
         +COUNTITEM
     }
     override bool Use(bool pickup)
     {
-        if (Owner) Owner.GiveBody(100);     // MAXBODY
+        if (Owner) { Owner.GiveBody(100); Owner.A_StartSound("abyss/usepotion", CHAN_AUTO); }  // MAXBODY
         return true;                        // always consumes (matches original)
     }
     States { Spawn: POTN A -1; stop; }
@@ -63,7 +63,7 @@ class AbyssBolt : Inventory
     {
         Inventory.MaxAmount 99;
         Inventory.PickupMessage "Picked up a bolt.";
-        Inventory.PickupSound "";
+        Inventory.PickupSound "abyss/getbolt";
         +INVENTORY.INVBAR
         +COUNTITEM
     }
@@ -73,6 +73,7 @@ class AbyssBolt : Inventory
         {
             let s = AbyssBoltStream(Actor.Spawn("AbyssBoltStream", Owner.pos));
             if (s) { s.shooter = Owner; s.angle = Owner.angle; }
+            Owner.A_StartSound("abyss/usebolt", CHAN_AUTO);
             return true;
         }
         return false;
@@ -85,7 +86,7 @@ class AbyssNuke : Inventory
     {
         Inventory.MaxAmount 99;
         Inventory.PickupMessage "Picked up a nuke.";
-        Inventory.PickupSound "";
+        Inventory.PickupSound "abyss/getnuke";
         +INVENTORY.INVBAR
         +COUNTITEM
     }
@@ -101,6 +102,7 @@ class AbyssNuke : Inventory
                 if (b) { b.target = Owner; b.angle = a;
                          b.vel = (cos(a) * b.Speed, sin(a) * b.Speed, 0); }
             }
+            Owner.A_StartSound("abyss/usenuke", CHAN_AUTO);
             return true;
         }
         return false;
@@ -111,6 +113,21 @@ class AbyssNuke : Inventory
 // Item-use binds (C original: Z bolt, X nuke, C potion) routed via netevents.
 class AbyssItemHandler : EventHandler
 {
+    // player hurt / death (C4 TakeDamage: low body -> the hurt cry). PlayerPawn
+    // Pain/DeathSound do not fire reliably, so drive it from damage events.
+    override void WorldThingDamaged(WorldEvent e)
+    {
+        let t = e.Thing;
+        if (t && t.player && t.health > 0 && e.Damage > 0)
+            t.A_StartSound(t.health < 34 ? "abyss/takedmghurt" : "abyss/takedamage",
+                           CHAN_VOICE);
+    }
+    override void WorldThingDied(WorldEvent e)
+    {
+        if (e.Thing && e.Thing.player)
+            e.Thing.A_StartSound("abyss/gameover", CHAN_VOICE);
+    }
+
     override void NetworkProcess(ConsoleEvent e)
     {
         PlayerInfo p = players[e.player];
@@ -121,6 +138,7 @@ class AbyssItemHandler : EventHandler
         else if (e.name == "abyss_heal") it = p.mo.FindInventory("AbyssPotion");
         else return;
         if (it) p.mo.UseInventory(it);
+        else p.mo.A_StartSound("abyss/noitem", CHAN_AUTO);   // empty-handed
     }
 }
 
@@ -128,7 +146,7 @@ class AbyssItemHandler : EventHandler
 // mark it collected -- the radar mechanic reads the collected set later) ------
 class AbyssGem : Inventory
 {
-    Default { Inventory.MaxAmount 1; Inventory.PickupSound ""; +COUNTITEM; }
+    Default { Inventory.MaxAmount 1; Inventory.PickupSound "abyss/getgem"; +COUNTITEM; }
 }
 class AbyssGemR : AbyssGem { Default { Inventory.PickupMessage "A RED gem!"; }
     States { Spawn: GEMR AB 8; loop; } }
@@ -152,7 +170,7 @@ class AbyssScroll : Inventory
     {
         Inventory.MaxAmount 1;
         Inventory.PickupMessage "You unfurl an ancient scroll...";
-        Inventory.PickupSound "";
+        Inventory.PickupSound "abyss/getscroll";
         +COUNTITEM
         AbyssScroll.Num 1;
     }
@@ -180,6 +198,11 @@ class AbyssScroll8 : AbyssScroll { Default { AbyssScroll.Num 8; } }
 class AbyssTimeFreezer : PowerTimeFreezer
 {
     Default { Powerup.Duration -50; }       // negative = seconds
+    override void EndEffect()
+    {
+        Super.EndEffect();
+        if (Owner) Owner.A_StartSound("abyss/timereturn", CHAN_AUTO);
+    }
 }
 class AbyssFreezeTime : CustomInventory
 {
@@ -187,7 +210,7 @@ class AbyssFreezeTime : CustomInventory
     States
     {
     Spawn: FTIM AB 8; loop;
-    Pickup: TNT1 A 0 A_GiveInventory("AbyssTimeFreezer", 1); stop;
+    Pickup: TNT1 A 0 { A_GiveInventory("AbyssTimeFreezer", 1); A_StartSound("abyss/freezetime", CHAN_AUTO); } stop;
     }
 }
 
@@ -206,6 +229,7 @@ class AbyssChest : CustomInventory
             for (int i = 0; i < nb; i++) A_GiveInventory("AbyssBolt", 1);
             for (int i = 0; i < nn; i++) A_GiveInventory("AbyssNuke", 1);
             for (int i = 0; i < np; i++) A_GiveInventory("AbyssPotion", 1);
+            A_StartSound("abyss/getpoints", CHAN_AUTO);
         }
         stop;
     }

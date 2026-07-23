@@ -52,6 +52,20 @@ class AbyssPlayer : PlayerPawn
             if (useNow && !prevUse)
                 TryUseDoor();
             prevUse = useNow;
+
+            // footsteps (C4 Thrust): while moving, alternate WALK1/WALK2
+            if ((player.cmd.forwardmove != 0 || player.cmd.sidemove != 0)
+                && (level.maptime & 15) == 0)
+                A_StartSound((level.maptime & 16) ? "abyss/walk1" : "abyss/walk2",
+                             CHAN_7, CHANF_OVERLAP, 0.5);
+
+            // walking into a wall thuds (HITWALLSND via ClipMove)
+            if (player.cmd.buttons & BT_FORWARD)
+            {
+                Vector2 fwd = pos.xy + (cos(angle), sin(angle)) * (radius + 12);
+                if (!CheckMove(fwd) && !IsActorPlayingSound(CHAN_6))
+                    A_StartSound("abyss/hitwall", CHAN_6);
+            }
         }
     }
 

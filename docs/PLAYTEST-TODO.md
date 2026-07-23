@@ -112,6 +112,17 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   one knob to tune). Confirm with a full inventory that nothing crowds the hand,
   and that the sizing feels right.
 
+- **AUDIO (NEW — the game has sound now).** All 34 AdLib SFX rendered through OPL
+  emulation and wired everywhere: firing + shot impacts (wall vs monster), wall
+  crumble BOOM, pickups (keys/gems/potions/bolts/nukes/scrolls/chest/freeze),
+  item use (Z/X/C + empty-handed beep), doors (open with key, no-key gate clank,
+  blocked, warp), footsteps while moving, wall-bump thud, player hurt (worse cry
+  when low) + death sting, monster melee whoosh on miss, boss death wail, freeze
+  expiry chime. **Faithful: NO in-game music** — StartMusic() is commented out in
+  the original; the TOOHOT track in the data is a MUSE leftover (rendered but
+  unused). Listen for: overall levels/balance (normalized to even RMS), footstep
+  cadence, and anything that should ring but doesn't.
+
 ## 🅿️ Parking lot (future phases)
 - **N/W difficulty-selection screen** (menus phase): the original opens with the
   villain offering Novice (N) / Warrior (W) — a start screen (likely in the SHP*

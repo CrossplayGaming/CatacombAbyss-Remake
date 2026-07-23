@@ -94,6 +94,7 @@ class AbyssHand : Weapon
         {
             A_HandRise();
             A_FireProjectile("AbyssPShot", 0, false, 0, 0, FPF_NOAUTOAIM);
+            A_StartSound("abyss/shoot", CHAN_WEAPON);
         }
     Hold:                             // keep the hand up while fire is held (fires
         AHND A 2 A_HandRise();        // once per press -- NOAUTOFIRE)
@@ -118,12 +119,22 @@ class AbyssPShot : Actor
         SeeSound "";
         DeathSound "";
     }
+
+    bool hitActor;
+    override int SpecialMissileHit(Actor victim)
+    {
+        if (victim && victim.bShootable)
+            hitActor = true;
+        return -1;                      // normal handling (damage + die)
+    }
+
     States
     {
     Spawn:
         PSHT AB 4;
         loop;
     Death:
+        PEXP A 0 { A_StartSound(invoker.hitActor ? "abyss/shootmonster" : "abyss/shootwall", CHAN_BODY); }
         PEXP A 7 { DissolveNearbyWall(); }
         PEXP BC 7;
         stop;
@@ -173,7 +184,8 @@ class AbyssBoltStream : Actor
             let b = AbyssPShot(Actor.Spawn("AbyssPShot",
                 shooter.Vec3Offset(cos(a) * 20, sin(a) * 20, 32)));   // eye level
             if (b) { b.target = shooter; b.angle = a;
-                     b.vel = (cos(a) * b.Speed, sin(a) * b.Speed, 0); }
+                     b.vel = (cos(a) * b.Speed, sin(a) * b.Speed, 0);
+                     shooter.A_StartSound("abyss/shoot", CHAN_AUTO); }
             left--;
         }
         loop;
@@ -227,6 +239,7 @@ class AbyssExpWall : AbyssOpenable
         if (dissolved)
             return;
         dissolved = true;
+        A_StartSound("abyss/boom", CHAN_AUTO);
         SetStateLabel("Crumble");
     }
 

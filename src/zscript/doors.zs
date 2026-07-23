@@ -68,6 +68,7 @@ class AbyssDoor : AbyssOpenable
         {
             if (user.CountInv(KEYCLASS[keyspot - 1]) <= 0)
             {
+                user.A_StartSound("abyss/hitgate", CHAN_AUTO);   // HIT_GATESND
                 user.A_Print("You need a " .. KEYNAME[keyspot - 1] .. " key");
                 return true;
             }
@@ -76,6 +77,7 @@ class AbyssDoor : AbyssOpenable
         if (code == B_OPEN)
         {
             OpenSector();
+            user.A_StartSound(keyspot >= 1 ? "abyss/usekey" : "abyss/hitgate", CHAN_AUTO);
             if (keyspot >= 1 && keyspot <= 4)
                 user.TakeInventory(KEYCLASS[keyspot - 1], 1);   // C4 TakeKey
             Destroy();
@@ -83,12 +85,14 @@ class AbyssDoor : AbyssOpenable
         }
         if (code == B_WARP || code == B_WARPNEXT)
         {
+            user.A_StartSound("abyss/hitgate", CHAN_AUTO);       // HIT_GATESND on warp
             if (target >= 1)
                 Level.ChangeLevel(String.Format("MAP%02d", target), 0, 0);
             return true;
         }
         if (code == B_BLOCKED)
         {
+            user.A_StartSound("abyss/noway", CHAN_AUTO);
             user.A_Print("The door is blocked");
             return true;
         }

@@ -1,0 +1,36 @@
+// Catacomb Abyss AdLib (OPL2) sound effects, rendered by tools/render_sfx.py.
+// Logical name -> WAV lump. Lump names <=8 chars (GZDoom truncates longer ones,
+// which then silently fail) — keep in sync with render_sfx.py LUMP.
+abyss/hitwall      HITWALL
+abyss/warpup       WARPUP
+abyss/warpdown     WARPDOWN
+abyss/getbolt      GETBOLT
+abyss/getnuke      GETNUKE
+abyss/getpotion    GETPOTN
+abyss/getkey       GETKEY
+abyss/getscroll    GETSCRL
+abyss/getpoints    GETPTS
+abyss/usebolt      USEBOLT
+abyss/usenuke      USENUKE
+abyss/usepotion    USEPOTN
+abyss/usekey       USEKEY
+abyss/noitem       NOITEM
+abyss/walk1        WALK1
+abyss/walk2        WALK2
+abyss/takedamage   TAKEDMG
+abyss/takedmghurt  TAKEHURT
+abyss/monstermiss  MONMISS
+abyss/gameover     GAMEOVER
+abyss/shoot        SHOOT
+abyss/bigshoot     BIGSHOOT
+abyss/shootwall    SHOTWALL
+abyss/shootmonster SHOTMON
+abyss/noway        NOWAY
+abyss/warp         WARP
+abyss/hitgate      HITGATE
+abyss/getgem       GETGEM
+abyss/boom         BOOM
+abyss/grelmdead    GRELDEAD
+abyss/freezetime   FREEZE
+abyss/timereturn   TIMERET
+abyss/tick         TICK

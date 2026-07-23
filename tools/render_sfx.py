@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Catacomb 3-D's AdLib (OPL2) sound effects to WAV using pyopl.
+"""Render Catacomb Abyss's AdLib (OPL2) sound effects to WAV using pyopl.
 
 The AudioT AdLib chunks (30..59) are id AdLibSound structs: a 16-byte
 Instrument, an octave `block`, then a stream of note bytes played at 140 Hz
@@ -28,7 +28,8 @@ LUMP = {
     "SHOOTWALL": "SHOTWALL", "SHOOTMONSTER": "SHOTMON", "GETPOTION": "GETPOTN",
     "GETSCROLL": "GETSCRL", "GETPOINTS": "GETPTS", "USEPOTION": "USEPOTN",
     "TAKEDAMAGE": "TAKEDMG", "TAKEDMGHURT": "TAKEHURT", "MONSTERMISS": "MONMISS",
-    "BALLBOUNCE": "BALLBNC",
+    "BALLBOUNCE": "BALLBNC", "GRELMDEAD": "GRELDEAD",
+    "FREEZETIME": "FREEZE", "TIMERETURN": "TIMERET",
 }
 RATE = 44100
 TARGET_RMS = 3200       # even out the raw per-instrument levels (pickups were
@@ -103,7 +104,7 @@ def main():
     for stale in OUT.glob("*.wav"):
         stale.unlink()
     n = 0
-    for i in range(30):
+    for i in range(34):
         raw = chunk(STARTADLIBSOUNDS + i)
         if not raw:
             continue

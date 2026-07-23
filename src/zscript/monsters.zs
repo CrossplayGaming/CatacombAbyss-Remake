@@ -122,7 +122,7 @@ class AbyssZombie : AbyssMonster
         loop;
     Melee:
         ZOMB I 8 A_FaceTarget;
-        ZOMB I 8 A_CustomMeleeAttack(4);
+        ZOMB I 8 A_CustomMeleeAttack(4, "", "abyss/monstermiss");
         goto See;
     Pain:
         ZOMB H 5 A_Pain;
@@ -155,7 +155,7 @@ class AbyssSpook : AbyssMonster
         loop;
     Melee:
         SPOK E 8 A_FaceTarget;
-        SPOK E 8 A_CustomMeleeAttack(4);
+        SPOK E 8 A_CustomMeleeAttack(4, "", "abyss/monstermiss");
         goto See;
     Pain:
         SPOK F 5 A_Pain;
@@ -192,7 +192,7 @@ class AbyssBat : AbyssMonster
         BAT0 ABCD 3 A_Chase;
         loop;
     Melee:
-        BAT0 A 4 A_CustomMeleeAttack(4);
+        BAT0 A 4 A_CustomMeleeAttack(4, "", "abyss/monstermiss");
         goto See;
     Death:                          // s_batdie1/2 -> NULL: play then vanish (no corpse)
         BAT0 E 18 A_Scream;
@@ -210,7 +210,7 @@ class AbyssOrc : AbyssMonster
     {
     Spawn:    ORC0 A 10 A_Look; loop;
     See:      ORC0 ABCD 5 A_Chase; loop;
-    Melee:    ORC0 E 8 A_FaceTarget; ORC0 F 8 A_CustomMeleeAttack(4); goto See;
+    Melee:    ORC0 E 8 A_FaceTarget; ORC0 F 8 A_CustomMeleeAttack(4, "", "abyss/monstermiss"); goto See;
     Pain:     ORC0 G 5 A_Pain; goto See;
     Death:    ORC0 H 7; ORC0 I 7 A_Scream; ORC0 J 7 A_NoBlocking; ORC0 J -1; stop;
     }
@@ -224,7 +224,7 @@ class AbyssTroll : AbyssMonster
     {
     Spawn:    TRLL A 10 A_Look; loop;
     See:      TRLL ABCD 5 A_Chase; loop;
-    Melee:    TRLL F 6 A_FaceTarget; TRLL G 6 A_CustomMeleeAttack(4); TRLL H 6; goto See;
+    Melee:    TRLL F 6 A_FaceTarget; TRLL G 6 A_CustomMeleeAttack(4, "", "abyss/monstermiss"); TRLL H 6; goto See;
     Pain:     TRLL E 5 A_Pain; goto See;
     Death:    TRLL I 8; TRLL J 8 A_Scream; TRLL K 8 A_NoBlocking; TRLL K -1; stop;
     }
@@ -238,7 +238,7 @@ class AbyssSkeleton : AbyssMonster
     {
     Spawn:    SKEL A 10 A_Look; loop;
     See:      SKEL ABCD 5 A_Chase; loop;
-    Melee:    SKEL E 6 A_FaceTarget; SKEL F 6 A_CustomMeleeAttack(4); SKEL G 6; goto See;
+    Melee:    SKEL E 6 A_FaceTarget; SKEL F 6 A_CustomMeleeAttack(4, "", "abyss/monstermiss"); SKEL G 6; goto See;
     Pain:     SKEL H 5 A_Pain; goto See;
     Death:    SKEL I 8 A_Scream; SKEL J 8 A_NoBlocking; SKEL J -1; stop;
     }
@@ -252,7 +252,7 @@ class AbyssDemon : AbyssMonster
     {
     Spawn:    DEMN A 10 A_Look; loop;
     See:      DEMN ABCD 4 A_Chase; loop;
-    Melee:    DEMN E 6 A_FaceTarget; DEMN F 6 A_CustomMeleeAttack(4); DEMN G 6; goto See;
+    Melee:    DEMN E 6 A_FaceTarget; DEMN F 6 A_CustomMeleeAttack(4, "", "abyss/monstermiss"); DEMN G 6; goto See;
     Pain:     DEMN H 4 A_Pain; goto See;
     Death:    DEMN I 8; DEMN J 8 A_Scream; DEMN K 8 A_NoBlocking; DEMN K -1; stop;
     }
@@ -266,7 +266,7 @@ class AbyssRedDemon : AbyssMonster
     {
     Spawn:    RDMN A 10 A_Look; loop;
     See:      RDMN ABCD 4 A_Chase; loop;
-    Melee:    RDMN E 6 A_FaceTarget; RDMN F 6 A_CustomMeleeAttack(4); RDMN G 6; goto See;
+    Melee:    RDMN E 6 A_FaceTarget; RDMN F 6 A_CustomMeleeAttack(4, "", "abyss/monstermiss"); RDMN G 6; goto See;
     Pain:     RDMN H 4 A_Pain; goto See;
     Death:    RDMN I 8; RDMN J 8 A_Scream; RDMN K 8 A_NoBlocking; RDMN K -1; stop;
     }
@@ -330,7 +330,7 @@ class AbyssGrelminar : AbyssMonster
     Spawn:    GREL A 10 A_Look; loop;
     See:      GREL AB 6 A_Chase; loop;
     Missile:  GREL C 12 A_FaceTarget; GREL C 14 A_SpawnProjectile("AbyssGrelShot", 44); goto See;
-    Death:    GREL D 10 A_Scream; GREL E 10; GREL F 10; GREL G 10 A_NoBlocking;
+    Death:    GREL D 10 A_StartSound("abyss/grelmdead", CHAN_VOICE); GREL E 10; GREL F 10; GREL G 10 A_NoBlocking;
               GREL H 10; GREL I 10; GREL I -1; stop;
     }
 }
