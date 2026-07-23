@@ -105,6 +105,13 @@ class AbyssStatusBar : BaseStatusBar
         // keys R / Y / G / B (from key_x*8, key_y in C4_WIZ_ABS.C)
         num(keyCount(0), 160, 30); num(keyCount(1), 184, 57);
         num(keyCount(2), 184, 30); num(keyCount(3), 160, 57);
+        // held gems light up the tray under the radar
+        // (DrawGems: LatchDrawPic(32+n, 53, RADAR_RGEMPIC+n) -- x is in bytes)
+        static const String TG[] = { "ATGEMR", "ATGEMG", "ATGEMB", "ATGEMY", "ATGEMP" };
+        for (int i = 0; i < 5; i++)
+            if (gemHas(i))
+                DrawImage(TG[i], at((32 + i) * 8, 53), DI_ITEM_LEFT_TOP,
+                          1.0, (-1, -1), (SC, SC));
     }
 
     // ---- minimal: framed health + counted keys + framed radar ----
@@ -128,14 +135,33 @@ class AbyssStatusBar : BaseStatusBar
         double kw = kz.x * ks, kh = kz.y * ks, gap = 5;
         double kx = fx + fs.x + PAD + 12;
         double ky = 200 - kh - 16;
+        double baseline = 200 - 16;              // shared bottom edge for the row
         for (int i = 0; i < 4; i++)
         {
             int c = keyCount(i);
             if (c <= 0) continue;
             double x = kx + i * (kw + gap);
             DrawImage(KT[i], (x, ky), DI_ITEM_LEFT_TOP, 1.0, (-1, -1), (ks, ks));
-            DrawString(mFont, "" .. c, (x + kw / 2, ky + kh + 2),
+            DrawString(mFont, "" .. c, (x + kw / 2, baseline + 2),
                        DI_TEXT_ALIGN_CENTER, Font.CR_UNTRANSLATED, 1.0, -1, 4, (0.72, 0.72));
+        }
+
+        // the other collectibles (bolts / nukes / potions) continue the same row,
+        // bottom-aligned with the keys and counted the same way.
+        static const String IT[]   = { "ABOLT", "ANUKE", "APOTN" };
+        static const String ICLS[] = { "AbyssBolt", "AbyssNuke", "AbyssPotion" };
+        double ix = kx + 4 * (kw + gap) + 10;
+        for (int i = 0; i < 3; i++)
+        {
+            int c = CPlayer.mo.CountInv(ICLS[i]);
+            if (c <= 0) continue;
+            Vector2 iz = texsize(IT[i]);
+            double iw = iz.x * ks, ih = iz.y * ks;
+            DrawImage(IT[i], (ix, baseline - ih), DI_ITEM_LEFT_TOP,
+                      1.0, (-1, -1), (ks, ks));
+            DrawString(mFont, "" .. c, (ix + iw / 2, baseline + 2),
+                       DI_TEXT_ALIGN_CENTER, Font.CR_UNTRANSLATED, 1.0, -1, 4, (0.72, 0.72));
+            ix += iw + gap;
         }
 
         // radar: framed dial + dark fill  (bottom-right)

@@ -27,6 +27,22 @@ class AbyssMonster : Actor
     // states (T_Orc/T_Bat...) and home in on the player, rather than waiting for
     // line of sight. So if awake and idle, lock onto the player and give chase.
     // Dormant foes (zombies underground) skip this until they emerge.
+    // Difficulty scales monster HP and nothing else (C4_ACT1.C EasyHitPoints:
+    // Novice/EASYMODEON returns NrmHitPts/4, Warrior returns it whole). Applied
+    // explicitly here -- keyed off the skill's ACSReturn (0 = Novice) -- rather
+    // than the engine's MonsterHealth multiplier, so the rule is visible and
+    // certain. Health properties below are the Warrior (full) values.
+    override void PostBeginPlay()
+    {
+        Super.PostBeginPlay();
+        if (G_SkillPropertyInt(SKILLP_ACSReturn) == 0)      // Novice
+        {
+            int h = max(1, SpawnHealth() / 4);
+            health = h;
+            StartHealth = h;
+        }
+    }
+
     override void Tick()
     {
         if (!dormant && !target && health > 0 && (level.maptime & 15) == 5)

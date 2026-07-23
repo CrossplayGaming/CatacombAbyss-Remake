@@ -49,6 +49,16 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   - Verify each fires/heals, consumes the item, and that bolt/nuke shots also open
     destructable walls. (Config regenerated so Z/X/C are bound.)
 
+- **Event handlers are now REGISTERED** (gameinfo EventHandlers) — they were never
+  instantiated, which is why the sky never changed AND the Z/X/C item keys did
+  nothing. Both should work now.
+- **Minimal-HUD item counters** — bolts / nukes / potions now sit next to the keys
+  in the same style (transparent sprite, shadow cropped, count beneath).
+- **Full-HUD gem tray** — held gems now light the tray under the radar (the real
+  RADAR_*GEM pics at DrawGems' coords), not just the minimal HUD.
+- **Difficulty**: 5 shots to kill a zombie on Warrior is CORRECT (zombie = 5 HP,
+  shot = 1 dmg); Novice should be 1 (HP/4). The scaling is now applied explicitly
+  in ZScript rather than via an engine property. Test Novice with `+skill 1`.
 - **Sky / atmosphere (NEW)** — per-level sky+ground colours now come from the real
   tables (C4_PLAY.C sky_colors/gnd_colors), so Towne Cemetery's ground is GREEN
   (was placeholder grey). On MAP01 the sky opens in daylight and fades bright-blue

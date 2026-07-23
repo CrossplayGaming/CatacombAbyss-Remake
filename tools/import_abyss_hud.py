@@ -22,10 +22,15 @@ OUT = ROOT / "build" / "assets" / "graphics"
 NUMCHUNKS, STARTPICS, MAGENTA = 626, 4, 5
 
 OPAQUE = {5: "ASTATUS", 18: "AFACE1", 19: "AFACE2", 20: "AFACE3",
-          21: "AFACE4", 16: "AFACE5"}
+          21: "AFACE4", 16: "AFACE5",
+          # small tray gems the full panel lights up under the radar
+          # (DrawGems: LatchDrawPic(32+n, 53, RADAR_RGEMPIC+n))
+          24: "ATGEMR", 25: "ATGEMG", 26: "ATGEMB", 27: "ATGEMY", 28: "ATGEMP"}
 KEYS = {125: "AKEYR", 126: "AKEYY", 127: "AKEYG", 128: "AKEYB"}
 # gem world-pickup sprites (frame 1 of each) -> floating minimal-HUD icons
 GEMS = {129: "AGEMR", 131: "AGEMG", 133: "AGEMB", 135: "AGEMY", 137: "AGEMP"}
+# the other collectibles, as minimal-HUD icons alongside the keys
+ITEMS = {113: "ABOLT", 116: "ANUKE", 124: "APOTN"}
 RADAR_DIAL = 22                         # RADAR_TOP = the dial (RADAR_BOTTOM is
                                         # the separate gem-blip tray, unused here)
 
@@ -118,7 +123,7 @@ def main():
     pt = chunk(0)
     for cnum, name in OPAQUE.items():
         decode(chunk, pt, cnum, False).convert("RGB").save(OUT / f"{name}.png")
-    for cnum, name in {**KEYS, **GEMS}.items():
+    for cnum, name in {**KEYS, **GEMS, **ITEMS}.items():
         img = decode(chunk, pt, cnum, True)
         bb = img.getbbox()
         if bb:

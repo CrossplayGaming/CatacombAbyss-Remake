@@ -6,6 +6,11 @@ gameinfo
 {
     playerclasses = "AbyssPlayer"
     statusbarclass = "AbyssStatusBar"
+    // EventHandlers must be registered here or they never instantiate:
+    // AbyssItemHandler routes the Z/X/C item-use netevents, AbyssSky drives the
+    // Towne Cemetery day->night fade + lightning (and the night flag the zombies
+    // wait on).
+    EventHandlers = "AbyssItemHandler", "AbyssSky"
     titlepage = "ATITLE"            // placeholder (real intro lives in SHP*.ABS)
     drawreadthis = false
     titletime = 20
@@ -20,17 +25,19 @@ gameinfo
 // default gd_Normal), so the easy + normal spawn bands appear and the hard band
 // never does, regardless of Novice/Warrior. MonsterHealth applies the /4.
 clearskills
+// ACSReturn identifies the skill to ZScript (AbyssMonster applies the HP/4 on
+// Novice itself, so the rule lives in one visible place).
 skill novice
 {
     Name = "Novice"
     SpawnFilter = 1
-    MonsterHealth = 0.25
+    ACSReturn = 0
 }
 skill warrior
 {
     Name = "Warrior"
     SpawnFilter = 2
-    MonsterHealth = 1.0
+    ACSReturn = 1
     DefaultSkill
 }
 
