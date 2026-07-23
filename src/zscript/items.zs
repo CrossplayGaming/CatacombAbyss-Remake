@@ -141,27 +141,38 @@ class AbyssGemY : AbyssGem { Default { Inventory.PickupMessage "A YELLOW gem!"; 
 class AbyssGemP : AbyssGem { Default { Inventory.PickupMessage "A PURPLE gem!"; }
     States { Spawn: GEMP AB 8; loop; } }
 
-// ---- scrolls: numbered story pages (GiveScroll). The reader UI arrives with
-// the screens/story phase; for now they are collectible one-of-each pages. -----
+// ---- scrolls: numbered story pages (GiveScroll/ReadScroll). Picking one up
+// keeps it and pops the reader (AbyssScrollReader) with its page art; number
+// keys 1-8 re-read collected scrolls any time. --------------------------------
 class AbyssScroll : Inventory
 {
+    int scrollNum;
+    property Num : scrollNum;
     Default
     {
         Inventory.MaxAmount 1;
         Inventory.PickupMessage "You unfurl an ancient scroll...";
         Inventory.PickupSound "";
         +COUNTITEM
+        AbyssScroll.Num 1;
+    }
+    override bool TryPickup(in out Actor toucher)
+    {
+        bool ok = Super.TryPickup(toucher);
+        if (ok)
+            EventHandler.SendNetworkEvent("abyss_readscroll", scrollNum);
+        return ok;
     }
     States { Spawn: SCRL A -1; stop; }
 }
-class AbyssScroll1 : AbyssScroll {}
-class AbyssScroll2 : AbyssScroll {}
-class AbyssScroll3 : AbyssScroll {}
-class AbyssScroll4 : AbyssScroll {}
-class AbyssScroll5 : AbyssScroll {}
-class AbyssScroll6 : AbyssScroll {}
-class AbyssScroll7 : AbyssScroll {}
-class AbyssScroll8 : AbyssScroll {}
+class AbyssScroll1 : AbyssScroll { Default { AbyssScroll.Num 1; } }
+class AbyssScroll2 : AbyssScroll { Default { AbyssScroll.Num 2; } }
+class AbyssScroll3 : AbyssScroll { Default { AbyssScroll.Num 3; } }
+class AbyssScroll4 : AbyssScroll { Default { AbyssScroll.Num 4; } }
+class AbyssScroll5 : AbyssScroll { Default { AbyssScroll.Num 5; } }
+class AbyssScroll6 : AbyssScroll { Default { AbyssScroll.Num 6; } }
+class AbyssScroll7 : AbyssScroll { Default { AbyssScroll.Num 7; } }
+class AbyssScroll8 : AbyssScroll { Default { AbyssScroll.Num 8; } }
 
 // ---- freeze-time bonus (SpawnFTime): stops all monster think for MAXFREEZETIME
 // (~50s), like a time-stop. GZDoom's PowerTimeFreezer freezes everything but the

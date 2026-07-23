@@ -10,8 +10,9 @@ gameinfo
     // AbyssItemHandler routes the Z/X/C item-use netevents, AbyssSky drives the
     // Towne Cemetery day->night fade + lightning (and the night flag the zombies
     // wait on).
-    EventHandlers = "AbyssItemHandler", "AbyssSky"
-    titlepage = "ATITLE"            // placeholder (real intro lives in SHP*.ABS)
+    EventHandlers = "AbyssItemHandler", "AbyssSky", "AbyssScrollReader", "AbyssDeathScreen"
+    titlepage = "ATITLE"            // the real title screen (SHP02, LZHUF+ILBM)
+    creditpage = "ACREDITS"         // credits (SHP03) shown in the title loop
     drawreadthis = false
     titletime = 20
     advisorytime = 0
@@ -32,12 +33,14 @@ skill novice
     Name = "Novice"
     SpawnFilter = 1
     ACSReturn = 0
+    Key = "n"
 }
 skill warrior
 {
     Name = "Warrior"
     SpawnFilter = 2
     ACSReturn = 1
+    Key = "w"
     DefaultSkill
 }
 

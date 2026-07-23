@@ -81,6 +81,24 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   behind the panel. (Firing moved from a player-Tick hack to a real Weapon;
   bolt/nuke item bursts don't raise the hand yet — minor, later.)
 
+- **Menus (NEW)** — full restyle: stone+teal backdrop, our own chunky pixel font
+  (abyssfnt), teal selection, no more purple anywhere (the purple was the engine
+  dim through the EGA palette; DEFCVARS now neutralises it on all built-in menus
+  too, which get teal-dark backdrops + readable labels). Check: main menu, the
+  options menus, and that the Abyss Options entries work (head bob, transition,
+  HUD scale).
+- **The REAL N/W difficulty screen** — New Game now shows the original SHP07 art
+  ("Dare you challenge the great Nemesis...") and pressing **N** or **W** picks
+  Novice/Warrior, exactly as the screen instructs. Arrows+Enter also work; the
+  two items overlay the art (position may want a nudge).
+- **Real title + credits screens** — the actual SHP02 title (replaces the
+  placeholder) and SHP03 credits in the title loop. (Decoded the CMP1/LZHUF+ILBM
+  SHP format — screens were never extractable before.)
+- **Death screen** — dying now shows the Nemesis face (SHP06) over the view.
+- **Scrolls (NEW)** — picking up a scroll pops the real parchment art with the
+  page text (game pauses; any fresh key closes). **Number keys 1-8 re-read
+  collected scrolls** — wired from the start here, and retro-fixed in Cat3D too.
+
 ## 🅿️ Parking lot (future phases)
 - **N/W difficulty-selection screen** (menus phase): the original opens with the
   villain offering Novice (N) / Warrior (W) — a start screen (likely in the SHP*

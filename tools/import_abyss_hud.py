@@ -23,6 +23,10 @@ NUMCHUNKS, STARTPICS, MAGENTA = 626, 4, 5
 
 OPAQUE = {5: "ASTATUS", 18: "AFACE1", 19: "AFACE2", 20: "AFACE3",
           21: "AFACE4", 16: "AFACE5",
+          # the scroll reader art: rolled top/bottom + the 8 story pages
+          6: "ASCRTOP", 7: "ASCRBOT",
+          8: "ASCR1", 9: "ASCR2", 10: "ASCR3", 11: "ASCR4",
+          12: "ASCR5", 13: "ASCR6", 14: "ASCR7", 15: "ASCR8",
           # small tray gems the full panel lights up under the radar
           # (DrawGems: LatchDrawPic(32+n, 53, RADAR_RGEMPIC+n))
           24: "ATGEMR", 25: "ATGEMG", 26: "ATGEMB", 27: "ATGEMY", 28: "ATGEMP"}

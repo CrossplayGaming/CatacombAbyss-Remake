@@ -1,0 +1,80 @@
+// Catacomb Abyss menus. Text-based LISTMENUs over our stone+teal backdrop
+// (AMENUBG), in our own menu font (abyssfnt) coloured to the game's teal trim.
+// The engine option menus we can't rebuild get the Abyss class: opaque dark
+// backdrop and teal-tinted labels instead of the stock purple/untranslated look.
+
+DefaultOptionMenu
+{
+    Class "AbyssOptionMenu"
+}
+
+DefaultListMenu
+{
+    Font "abyssfnt", "TrueWhite", "Cyan"     // items white, selected item teal
+    Selector "ASEL", -14, 0
+    Linespacing 12
+}
+
+// Main menu in the original's arrangement (ESC brings it up in-game).
+LISTMENU "MainMenu"
+{
+    Class "AbyssListMenu"
+    Position 116, 78
+    StaticTextCentered 160, 52, "MAIN MENU"
+    TextItem "New Game",  "n", "SkillMenu"
+    TextItem "Load Game", "l", "LoadGameMenu"
+    TextItem "Save Game", "s", "SaveGameMenu"
+    TextItem "Configure", "c", "OptionsMenu"
+    TextItem "Quit",      "q", "QuitMenu"
+    Font "abyssfnt", "DarkGray"
+    StaticTextCentered 160, 148, "Arrows move  Enter selects"
+    StaticTextCentered 160, 160, "ESC closes"
+}
+
+// The villain's choice: the REAL difficulty screen (SHP07 -- "Dare you challenge
+// the great Nemesis as Novice or Warrior? PRESS N or W"). The art carries the
+// prompt; the two items sit over the dark wall area and answer to N / W
+// (MAPINFO skill Key) as the screen instructs.
+LISTMENU "SkillMenu"
+{
+    Class "AbyssSkillMenu"               // draws ADIFF full-bleed
+    Position 136, 118
+    Linespacing 13
+}
+
+LISTMENU "EpisodeMenu"
+{
+    Class "AbyssListMenu"
+    Position 116, 88
+    StaticTextCentered 160, 60, "SELECT EPISODE"
+}
+
+// --- Abyss options (reached from the standard Options menu) ---
+AddOptionMenu "OptionsMenu"
+{
+    StaticText ""
+    Submenu "Abyss Options", "AbyssOptions"
+}
+
+OptionValue "AbyssWipeStyle"
+{
+    2, "Dissolve"
+    3, "Crossfade"
+    0, "None"
+    1, "Melt"
+}
+
+OptionMenu "AbyssOptions"
+{
+    Class "AbyssOptionMenu"
+    Title "ABYSS OPTIONS"
+    Option "Head Bob", "abyss_headbob", "OnOff"
+    StaticText "Off matches the original (no view bob).", "DarkGray"
+    StaticText ""
+    Option "Level Transition", "wipetype", "AbyssWipeStyle"
+    StaticText "The original used a pixel dissolve.", "DarkGray"
+    StaticText ""
+    Slider "HUD Panel Scale", "abyss_hudscale", 0.4, 1.0, 0.05, 2
+    StaticText ""
+    Submenu "Control Setup", "CustomizeControls"
+}

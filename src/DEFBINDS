@@ -24,6 +24,16 @@ z "netevent abyss_bolt"
 x "netevent abyss_nuke"
 c "netevent abyss_heal"
 
+// re-read collected scrolls (the original checks 1-8 against your scrolls)
+1 "netevent abyss_readscroll 1"
+2 "netevent abyss_readscroll 2"
+3 "netevent abyss_readscroll 3"
+4 "netevent abyss_readscroll 4"
+5 "netevent abyss_readscroll 5"
+6 "netevent abyss_readscroll 6"
+7 "netevent abyss_readscroll 7"
+8 "netevent abyss_readscroll 8"
+
 // HUD detail: + shrinks the panel (full -> minimal -> none), - grows it
 equals sizeup
 kp+ sizeup
