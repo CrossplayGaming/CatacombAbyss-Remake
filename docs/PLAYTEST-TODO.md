@@ -146,6 +146,10 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
     finale art now stretched full-bleed.
 
 ## 🅿️ Parking lot (future phases)
+- **Original Feel: full-width HUD** (all three games): when orig-feel is ON the
+  HUD layouts should also toggle to stretch across the full 4:3 screen bottom
+  (the floating/pillarboxed layouts assume widescreen). Needs a layout mode
+  keyed off vid_aspect/orig-feel state.
 - **N/W difficulty-selection screen** (menus phase): the original opens with the
   villain offering Novice (N) / Warrior (W) — a start screen (likely in the SHP*
   assets). The two skills exist now; this is just the front-end to pick between
