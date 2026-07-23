@@ -60,9 +60,19 @@ def is_floor(v):
 
 
 # Abyss wall table (tile value -> {"ew","ns"} texture), from import_abyss_walls.
-_AW = json.loads((Path(__file__).parent.parent / "build" / "abyss_walls.json")
-                 .read_text()) if (Path(__file__).parent.parent / "build"
-                                   / "abyss_walls.json").is_file() else {}
+# Loaded LAZILY: the builder imports this module before import_abyss_walls has
+# written the json, so a module-import-time load sees nothing and every wall
+# falls back to AW000 (the all-warp-texture bug).
+_AW = None
+def _aw():
+    global _AW
+    if _AW is None:
+        f = Path(__file__).parent.parent / "build" / "abyss_walls.json"
+        if not f.is_file():
+            raise SystemExit("build/abyss_walls.json missing - run "
+                             "import_abyss_walls first")
+        _AW = json.loads(f.read_text())
+    return _AW
 
 
 # AbyssDoor / AbyssExpWall thing DoomEd numbers (keep in sync with MAPINFO
@@ -96,7 +106,7 @@ def openable_midtex(v, light):
 
 def wall_texture(v, light):
     """Abyss wall texture for solid value v. light=E/W face, dark=N/S face."""
-    e = _AW.get(str(v))
+    e = _aw().get(str(v))
     if e:
         return e["ew"] if light else e["ns"]
     return "AW000"                                   # fallback (unmapped tile)
