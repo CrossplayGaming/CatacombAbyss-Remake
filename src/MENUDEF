@@ -78,3 +78,15 @@ OptionMenu "AbyssOptions"
     StaticText ""
     Submenu "Control Setup", "CustomizeControls"
 }
+
+// "Original Feel": one toggle bundling the DOS-era presentation -- paletted
+// software rendering at 320x200, 4:3 with the EGA pixel stretch, and the 35fps
+// cap (uninterpolated, period-appropriate motion). OFF restores the modern
+// defaults. (The original's exact FOV is left alone; GZDoom's default is close.)
+AddOptionMenu "AbyssOptions"
+{
+    StaticText ""
+    StaticText "Original Feel", "Cyan"
+    Command "Turn ON  (DOS look: soft render, 320x200, 4:3, 35fps)", "vid_rendermode 0; vid_scalemode 2; vid_aspect 3; cl_capfps true"
+    Command "Turn OFF (modern: GL, native res, uncapped)", "vid_rendermode 4; vid_scalemode 0; vid_aspect 0; cl_capfps false"
+}

@@ -39,7 +39,8 @@ MONSTER_ED = {"orc": 20023, "troll": 20022, "bat": 20025, "demon": 20026,
 # Only monsters whose actor classes exist get placed; the rest stay gated off
 # until their classes land (add each type here as it is implemented).
 IMPLEMENTED_MONSTERS = {"zombie", "spook", "bat", "orc", "troll", "skeleton",
-                        "demon", "reddemon", "eye", "mage", "grelminar"}
+                        "demon", "reddemon", "eye", "mage", "grelminar",
+                        "wetman", "wallskeleton"}
 # The real game always runs at gd_Normal (GameLoop), so easy-band + normal-band
 # monsters spawn and the hard band never does -- on BOTH difficulties (Novice
 # spawnfilter 1, Warrior 2; difficulty only scales HP). So easy/normal -> both

@@ -104,3 +104,43 @@ class AbyssDeathScreen : StaticEventHandler
             Screen.DrawTexture(t, false, 0, 0, DTA_Fullscreen, true);
     }
 }
+
+// Victory finale (C4_GAME.C Victory): the pickup-fanfare -- GETBOLT, GETNUKE,
+// GETPOTION, GETKEY, GETSCROLL, GETPOINTS in sequence -- then the FINALEPIC
+// congratulations screen until a key, then back to the title loop.
+class AbyssFinale : StaticEventHandler
+{
+    int stage;          // 0 idle; 1..6 fanfare notes; 7 show the screen
+    int timer;
+
+    override void NetworkProcess(ConsoleEvent e)
+    {
+        if (e.Name == "abyss_victory" && stage == 0)
+        {
+            stage = 1;
+            timer = 1;
+            Level.SetFrozen(true);
+        }
+    }
+
+    override void WorldTick()
+    {
+        if (stage == 0 || --timer > 0)
+            return;
+        static const String FAN[] = { "abyss/getbolt", "abyss/getnuke",
+            "abyss/getpotion", "abyss/getkey", "abyss/getscroll", "abyss/getpoints" };
+        if (stage <= 6)
+        {
+            let p = players[consoleplayer].mo;
+            if (p) p.A_StartSound(FAN[stage - 1], CHAN_AUTO);
+            stage++;
+            timer = 18;
+        }
+        else
+        {
+            stage = 0;
+            Level.SetFrozen(false);
+            Level.StartIntermission('AbyssFinaleShow', FSTATE_EndingGame);
+        }
+    }
+}

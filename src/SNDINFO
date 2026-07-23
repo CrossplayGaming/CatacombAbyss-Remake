@@ -34,3 +34,14 @@ abyss/grelmdead    GRELDEAD
 abyss/freezetime   FREEZE
 abyss/timereturn   TIMERET
 abyss/tick         TICK
+
+// menu feedback (engine-defined logical names -> our AdLib sounds)
+$alias menu/cursor    abyss/tick
+$alias menu/change    abyss/tick
+$alias menu/choose    abyss/getkey
+$alias menu/activate  abyss/getkey
+$alias menu/backup    abyss/usekey
+$alias menu/clear     abyss/usekey
+$alias menu/invalid   abyss/noitem
+$alias menu/prompt    abyss/getkey
+$alias menu/dismiss   abyss/usekey

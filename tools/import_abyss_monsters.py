@@ -50,6 +50,12 @@ SPRITE_MAP = {
     30: ("SKEL", "A"), 31: ("SKEL", "B"), 32: ("SKEL", "C"), 33: ("SKEL", "D"),
     34: ("SKEL", "E"), 35: ("SKEL", "F"), 36: ("SKEL", "G"), 37: ("SKEL", "H"),
     38: ("SKEL", "I"), 39: ("SKEL", "J"),
+    # wet man: bubbles A-B, eyes C, rise D-E, walk F-I, attack J-L, ouch M, die N-P
+    50: ("WETM", "A"), 51: ("WETM", "B"), 52: ("WETM", "C"),
+    53: ("WETM", "D"), 54: ("WETM", "E"),
+    55: ("WETM", "F"), 56: ("WETM", "G"), 57: ("WETM", "H"), 58: ("WETM", "I"),
+    59: ("WETM", "J"), 60: ("WETM", "K"), 61: ("WETM", "L"),
+    62: ("WETM", "M"), 63: ("WETM", "N"), 64: ("WETM", "O"), 65: ("WETM", "P"),
     # eye (flying): walk A-C, ouch D-E, die F-H; + its shot ESHT A-B
     70: ("EYE0", "A"), 71: ("EYE0", "B"), 72: ("EYE0", "C"),
     73: ("EYE0", "D"), 74: ("EYE0", "E"),

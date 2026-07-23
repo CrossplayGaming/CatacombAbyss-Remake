@@ -112,6 +112,8 @@ class AbyssStatusBar : BaseStatusBar
             if (gemHas(i))
                 DrawImage(TG[i], at((32 + i) * 8, 53), DI_ITEM_LEFT_TOP,
                           1.0, (-1, -1), (SC, SC));
+        // live radar blips inside the panel dial (RADAR_X/YCENTER, r=17 -> ~24px)
+        DrawRadarBlips(BX + 276 * SC, BY + 33 * SC, 24 * SC, 24 * SC);
     }
 
     // ---- minimal: framed health + counted keys + framed radar ----
@@ -195,6 +197,92 @@ class AbyssStatusBar : BaseStatusBar
 
         Frame(dx, dy, dw, dh, C_DARK);
         DrawImage("ARADAR", (dx, dy), DI_ITEM_LEFT_TOP, 1.0, (-1, -1), (MS, MS));
+        // live radar blips inside the dial (image 48x40, 2px bezel -> 22x18)
+        DrawRadarBlips(dx + 24 * MS, dy + 20 * MS, 20 * MS, 16 * MS);
+    }
+
+
+    // ---- the radar (C4_PLAY.C blip gather + C4_WIZ.C DrawRadar) ------------
+    // Objects within RADAR_RADIUS (17) tiles blip, rotated so the player's
+    // facing is up. You and your shots always show; each monster needs its gem:
+    // bats none; red gem = eye/red demon/mage; blue = wet man/demon; green =
+    // troll/orc; yellow = spook/skeleton; purple = zombie; Nemesis needs all 5.
+    // Colours are the original's EGA indices.
+    static const Color EGAC[] = {
+        0xFF000000, 0xFF0000AA, 0xFF00AA00, 0xFF00AAAA,
+        0xFFAA0000, 0xFFAA00AA, 0xFFAA5500, 0xFFAAAAAA,
+        0xFF555555, 0xFF5555FF, 0xFF55FF55, 0xFF55FFFF,
+        0xFFFF5555, 0xFFFF55FF, 0xFFFFFF55, 0xFFFFFFFF };
+
+    // gem index per monster: -1 none, 0 R, 1 G, 2 B, 3 Y, 4 P, 5 all
+    int, int blipFor(Actor mo)
+    {
+        if (mo is "AbyssBat")          return -1, 8;
+        if (mo is "AbyssEye")          return 0, 4;
+        if (mo is "AbyssRedDemon")     return 0, 4;
+        if (mo is "AbyssMage")         return 0, 12;
+        if (mo is "AbyssWetMan")       return 2, 9;
+        if (mo is "AbyssDemon")        return 2, 1;
+        if (mo is "AbyssTroll")        return 1, 10;
+        if (mo is "AbyssOrc")          return 1, 2;
+        if (mo is "AbyssSpook")        return 3, 6;
+        if (mo is "AbyssGrelminar")    return 5, 15;
+        if (mo is "AbyssSkeleton")     return 3, 14;   // incl. wall skeleton
+        if (mo is "AbyssZombie")       return 4, 13;
+        return -2, 0;                                  // no blip
+    }
+
+    bool haveGem(int idx)
+    {
+        static const String GC[] = { "AbyssGemR", "AbyssGemG", "AbyssGemB",
+                                     "AbyssGemY", "AbyssGemP" };
+        if (idx < 0) return idx == -1;
+        if (idx == 5)
+        {
+            for (int i = 0; i < 5; i++)
+                if (CPlayer.mo.CountInv(GC[i]) <= 0) return false;
+            return true;
+        }
+        return CPlayer.mo.CountInv(GC[idx]) > 0;
+    }
+
+    // Plot the blips into a dial whose centre is (cx,cy) in statusbar units and
+    // whose visible circle spans rx/ry units: 17 tiles map onto that span.
+    void DrawRadarBlips(double cx, double cy, double rx, double ry)
+    {
+        let p = CPlayer.mo;
+        double a = p.angle;
+        double sx = rx / 17.0, sy = ry / 17.0;
+
+        // the wizard: centre, white
+        Fill(EGAC[15], cx - 1, cy - 1, 2, 2, -1);
+
+        ThinkerIterator it = ThinkerIterator.Create("Actor");
+        Actor mo;
+        while (mo = Actor(it.Next()))
+        {
+            int col = -1;
+            if (mo is "AbyssPShot") { col = 12; }
+            else if (mo is "AbyssMonster")
+            {
+                if (mo.health <= 0) continue;
+                let m = AbyssMonster(mo);
+                if (m.dormant && !(mo is "AbyssZombie")) continue;
+                int gem, c;
+                [gem, c] = blipFor(mo);
+                if (gem == -2 || !haveGem(gem)) continue;
+                col = c;
+            }
+            else continue;
+
+            // player-relative, facing-up rotation (C4: newx=dy*cos-dx*sin ...)
+            double dx = (p.pos.x - mo.pos.x) / 64.0;
+            double dy = (mo.pos.y - p.pos.y) / 64.0;
+            if (dx*dx + dy*dy >= 17.0*17.0) continue;
+            double bx = dy * cos(a) - dx * sin(a);
+            double by = dy * sin(a) + dx * cos(a);
+            Fill(EGAC[col], cx + bx * sx - 1, cy + by * sy - 1, 2, 2, -1);
+        }
     }
 
     // true screen edges in statusbar-x (from Cat3D's CatStatusBar)

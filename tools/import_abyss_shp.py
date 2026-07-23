@@ -258,6 +258,10 @@ def main():
         except Exception as e:
             print(f"  {f.name}: FAILED ({e})")
             continue
+        if not proof and img.size == (320, 200):
+            # full screens ship stretched to square-pixel 16:9 so they fill a
+            # modern display edge-to-edge (user preference; chunky NEAREST)
+            img = img.resize((1152, 648), Image.NEAREST)
         img.save(outdir / f"{name}.png")
         print(f"  {f.name} -> {name}.png {img.size}")
 

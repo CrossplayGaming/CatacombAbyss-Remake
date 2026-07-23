@@ -10,7 +10,7 @@ gameinfo
     // AbyssItemHandler routes the Z/X/C item-use netevents, AbyssSky drives the
     // Towne Cemetery day->night fade + lightning (and the night flag the zombies
     // wait on).
-    EventHandlers = "AbyssItemHandler", "AbyssSky", "AbyssScrollReader", "AbyssDeathScreen"
+    EventHandlers = "AbyssItemHandler", "AbyssSky", "AbyssScrollReader", "AbyssDeathScreen", "AbyssFinale"
     titlepage = "ATITLE"            // the real title screen (SHP02, LZHUF+ILBM)
     creditpage = "ACREDITS"         // credits (SHP03) shown in the title loop
     drawreadthis = false
@@ -128,4 +128,15 @@ DoomEdNums
     20027 = "AbyssMage"
     20055 = "AbyssEye"
     20028 = "AbyssGrelminar"
+}
+
+// The victory finale: the FINALEPIC congratulations art (chunk 4), shown after
+// the fanfare until a keypress, then back to the title loop.
+Intermission AbyssFinaleShow
+{
+    Image
+    {
+        Background = "AFINALE"
+        Time = -1
+    }
 }

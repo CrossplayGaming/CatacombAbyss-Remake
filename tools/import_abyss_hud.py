@@ -21,7 +21,7 @@ GD = ROOT / "gamedata" / "Abyss"
 OUT = ROOT / "build" / "assets" / "graphics"
 NUMCHUNKS, STARTPICS, MAGENTA = 626, 4, 5
 
-OPAQUE = {5: "ASTATUS", 18: "AFACE1", 19: "AFACE2", 20: "AFACE3",
+OPAQUE = {4: "AFINALE", 5: "ASTATUS", 18: "AFACE1", 19: "AFACE2", 20: "AFACE3",
           21: "AFACE4", 16: "AFACE5",
           # the scroll reader art: rolled top/bottom + the 8 story pages
           6: "ASCRTOP", 7: "ASCRBOT",

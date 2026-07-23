@@ -123,6 +123,28 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   unused). Listen for: overall levels/balance (normalized to even RMS), footstep
   cadence, and anything that should ring but doesn't.
 
+- **THE COMPLETION PASS (NEW)** — six things in one go:
+  - **Live radar**: blips in BOTH HUD dials, rotating with your facing (up =
+    forward). You + your shots always show; monsters need their gem — none: bats;
+    RED: eye/red demon/mage; BLUE: wet man/demon; GREEN: troll/orc; YELLOW:
+    spook/skeleton; PURPLE: zombie (even buried!); ALL FIVE: the Nemesis.
+    Original EGA blip colours. Confirm blips stay inside both dials.
+  - **Finale**: the victory tile now plays the six-note pickup fanfare, then the
+    real FINALEPIC congratulations screen, then back to the title. (Trigger via
+    the victory tile on MAP22/"Good Map to Use", or `netevent abyss_victory`.)
+  - **Wet man** (Aquaduct/MAP09 has 20): bubbles drifting after you underwater ->
+    rises when it reaches you -> stalks ~5-10s -> sinks back. Only hittable while
+    surfaced. Confirm the cycle + that bubbles read right.
+  - **Wall skeleton** (MAP03/08/10): the wall near it visibly cracks in two
+    stages, then a skeleton tears out and fights normally; the cracked wall
+    stays. Confirm the crack staging + emergence.
+  - **Original Feel toggle** in Abyss/Cat3D/Hovertank options menus: ON = paletted
+    software render at 320x200, 4:3 stretch, 35fps cap; OFF restores modern.
+    (FOV left at default.) Confirm both directions in each game.
+  - **Menu sounds** (all three games): cursor ticks, select/back/invalid feedback
+    from each game's own SFX. **16:9 screens**: title/credits/difficulty/death/
+    finale art now stretched full-bleed.
+
 ## 🅿️ Parking lot (future phases)
 - **N/W difficulty-selection screen** (menus phase): the original opens with the
   villain offering Novice (N) / Warrior (W) — a start screen (likely in the SHP*

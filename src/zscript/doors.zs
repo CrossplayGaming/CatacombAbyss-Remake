@@ -98,7 +98,7 @@ class AbyssDoor : AbyssOpenable
         }
         if (code == B_VICTORY)
         {
-            user.A_Print("The Nemesis is vanquished!");   // finale: screens phase
+            EventHandler.SendNetworkEvent("abyss_victory");
             return true;
         }
         return false;   // expwall: opened by shooting (combat phase), not use

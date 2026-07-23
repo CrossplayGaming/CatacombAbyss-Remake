@@ -334,3 +334,150 @@ class AbyssGrelminar : AbyssMonster
               GREL H 10; GREL I 10; GREL I -1; stop;
     }
 }
+
+// ---- the two special-spawn foes -------------------------------------------
+
+// wet man: HP 18, lives in the water pools (C4 T_WetMan). Cycles: submerged
+// bubbles (unshootable, drifting after you) -> rises when it reaches you ->
+// stalks on land for 5-10s -> sinks back. Only vulnerable while surfaced.
+// Frames: bubbles A-B, eyes C, rise D-E, walk F-I, attack J-L, ouch M, die N-P
+// (it collapses back into bubbles).
+class AbyssWetMan : AbyssMonster
+{
+    int walkTimer;
+
+    Default { Health 18; Speed 2.0; Radius 20; Height 52; PainChance 64; }
+
+    override void PostBeginPlay()
+    {
+        Super.PostBeginPlay();
+        bShootable = false;             // submerged: can't be hit, doesn't block
+        bSolid = false;
+    }
+
+    override void Tick()
+    {
+        Super.Tick();
+        // surfaced stalking runs on a timer (WT_TIMEREMAIN); expiry -> sink
+        if (health > 0 && bShootable && walkTimer > 0 && --walkTimer == 0)
+            SetStateLabel("Sink");
+    }
+
+    States
+    {
+    Spawn:                              // bubbles drifting toward the player
+        WETM A 7 A_Chase(null, null);
+        WETM B 8
+        {
+            A_Chase(null, null);
+            if (target && Distance2D(target) < 96)
+                return ResolveState("Rise");
+            return ResolveState(null);
+        }
+        loop;
+    Rise:
+        WETM B 8;
+        WETM C 10;
+        WETM D 10;
+        WETM E 10
+        {
+            bShootable = true;          // surfaced: solid, vulnerable, hunting
+            bSolid = true;
+            invoker.walkTimer = 175 + random(0, 175);   // 5-10s (WT walk stage)
+        }
+        goto See;
+    See:
+        WETM FGHI 6 A_Chase;
+        loop;
+    Melee:
+        WETM J 5 A_FaceTarget;
+        WETM K 5;
+        WETM L 5 A_CustomMeleeAttack(4, "", "abyss/monstermiss");
+        goto See;
+    Pain:
+        WETM M 5 A_Pain;
+        goto See;
+    Sink:
+        WETM E 10 { bShootable = false; bSolid = false; }
+        WETM D 10;
+        WETM C 10;
+        goto Spawn;
+    Death:                              // collapses, then just bubbles, then gone
+        WETM N 14 A_Scream;
+        WETM O 15 A_NoBlocking;
+        WETM P 22;
+        WETM B 13;
+        WETM A 12;
+        stop;
+    }
+}
+
+// wall skeleton: a skeleton sealed inside the wall next to its spawn spot
+// (C4 T_WallSkeleton). After a staggered delay -- gated on the player being
+// near -- the wall visibly cracks through two stages, then the skeleton tears
+// itself out (the cracked wall remains) and fights as a normal skeleton.
+class AbyssWallSkeleton : AbyssSkeleton
+{
+    int riseDelay;
+
+    override void PostBeginPlay()
+    {
+        Super.PostBeginPlay();
+        dormant = true;
+        bSolid = false;
+        bShootable = false;
+        riseDelay = 60 + random(0, 240);            // zombie-style stagger
+    }
+
+    // Crack the wall face this skeleton is sealed in: the nearest one-sided
+    // line, stepping its texture through the crack stages (wall tiles 6->7->8,
+    // AW007/09/11 light + AW008/10/12 dark faces; the 41-44 variants share art).
+    void CrackWall(int stage)
+    {
+        String tex = stage == 1 ? "AW009" : "AW011";
+        Sector sec = Level.PointInSector(pos.xy);
+        if (!sec) return;
+        Line best = null;
+        double bd = 56;
+        for (int i = 0; i < sec.lines.Size(); i++)
+        {
+            Line ln = sec.lines[i];
+            if (ln.backsector) continue;            // want the solid wall face
+            Vector2 mid = (ln.v1.p + ln.v2.p) / 2;
+            double d = (mid - pos.xy).Length();
+            if (d < bd) { bd = d; best = ln; }
+        }
+        if (best)
+            best.sidedef[0].SetTexture(Side.mid,
+                TexMan.CheckForTexture(tex, TexMan.Type_Any));
+    }
+
+    States
+    {
+    Spawn:                              // sealed: invisible until the wall cracks
+        TNT1 A 8
+        {
+            let p = players[0].mo;
+            if (!p || p.health <= 0 || Distance2D(p) > 384)
+                return ResolveState(null);
+            if (invoker.riseDelay > 0)
+            {
+                invoker.riseDelay -= 8;
+                return ResolveState(null);
+            }
+            return ResolveState("Emerge");
+        }
+        loop;
+    Emerge:
+        TNT1 A 60 { CrackWall(1); A_StartSound("abyss/shootwall", CHAN_AUTO); }
+        TNT1 A 60 { CrackWall(2); A_StartSound("abyss/shootwall", CHAN_AUTO); }
+        TNT1 A 0
+        {
+            dormant = false;
+            bSolid = true;
+            bShootable = true;
+            if (!target) target = players[0].mo;
+        }
+        goto See;
+    }
+}
