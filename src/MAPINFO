@@ -17,6 +17,12 @@ gameinfo
     titletime = 20
     advisorytime = 0
     quitmessages = "NEMESIS AWAITS BEYOND THE ABYSS."
+    // menu/message-box dim: near-opaque teal-black. The engine default is a
+    // translucent purple that shows through our EGA palette on every prompt
+    // (quit confirm etc). gameinfo applies regardless of the user's config,
+    // unlike the DEFCVARS seed.
+    dimcolor = "10 14 14"
+    dimamount = 0.9
 }
 
 // Two difficulties, offered by the villain at the start (the original launcher
@@ -54,29 +60,29 @@ episode MAP01
 // specific map) resolves. MAP01-16 are the game proper (Towne Cemetary ->
 // Nemesis Haunt); MAP17-23 are the archive's extra/test maps. levelnum matches
 // the engine map number for Teleport/ChangeLevel by index.
-map MAP01 "Towne Cemetary"     { levelnum = 1   next = "MAP02" }
-map MAP02 "Garden of Tears"    { levelnum = 2   next = "MAP03" }
-map MAP03 "Den of Zombies"     { levelnum = 3   next = "MAP04" }
-map MAP04 "Mausoleum Grounds"  { levelnum = 4   next = "MAP05" }
-map MAP05 "Mausoleum Main"     { levelnum = 5   next = "MAP06" }
-map MAP06 "Mikes Level"        { levelnum = 6   next = "MAP07" }
-map MAP07 "Crypt of Undead"    { levelnum = 7   next = "MAP08" }
-map MAP08 "SubVault 1"         { levelnum = 8   next = "MAP09" }
-map MAP09 "Aquaduct"           { levelnum = 9   next = "MAP10" }
-map MAP10 "Orc Mines"          { levelnum = 10  next = "MAP11" }
-map MAP11 "Trolls Lair"        { levelnum = 11  next = "MAP12" }
-map MAP12 "Demon Inferno"      { levelnum = 12  next = "MAP13" }
-map MAP13 "Battleground"       { levelnum = 13  next = "MAP14" }
-map MAP14 "Coven of Mages"     { levelnum = 14  next = "MAP15" }
-map MAP15 "Inner Sanctum"      { levelnum = 15  next = "MAP16" }
-map MAP16 "Nemesis Haunt"      { levelnum = 16  next = "MAP17" }
-map MAP17 "Passage to Surface" { levelnum = 17  next = "MAP18" }
-map MAP18 "Big Jims Domain"    { levelnum = 18  next = "MAP19" }
-map MAP19 "Nolans Nasty"       { levelnum = 19  next = "MAP20" }
-map MAP20 "Tile Tester 3"      { levelnum = 20  next = "MAP21" }
-map MAP21 "Tile Tester 1"      { levelnum = 21  next = "MAP22" }
-map MAP22 "Tile Tester 2"      { levelnum = 22  next = "MAP23" }
-map MAP23 "Good Map to Use"    { levelnum = 23 }
+map MAP01 "Towne Cemetary"     { nointermission  levelnum = 1   next = "MAP02" }
+map MAP02 "Garden of Tears"    { nointermission  levelnum = 2   next = "MAP03" }
+map MAP03 "Den of Zombies"     { nointermission  levelnum = 3   next = "MAP04" }
+map MAP04 "Mausoleum Grounds"  { nointermission  levelnum = 4   next = "MAP05" }
+map MAP05 "Mausoleum Main"     { nointermission  levelnum = 5   next = "MAP06" }
+map MAP06 "Mikes Level"        { nointermission  levelnum = 6   next = "MAP07" }
+map MAP07 "Crypt of Undead"    { nointermission  levelnum = 7   next = "MAP08" }
+map MAP08 "SubVault 1"         { nointermission  levelnum = 8   next = "MAP09" }
+map MAP09 "Aquaduct"           { nointermission  levelnum = 9   next = "MAP10" }
+map MAP10 "Orc Mines"          { nointermission  levelnum = 10  next = "MAP11" }
+map MAP11 "Trolls Lair"        { nointermission  levelnum = 11  next = "MAP12" }
+map MAP12 "Demon Inferno"      { nointermission  levelnum = 12  next = "MAP13" }
+map MAP13 "Battleground"       { nointermission  levelnum = 13  next = "MAP14" }
+map MAP14 "Coven of Mages"     { nointermission  levelnum = 14  next = "MAP15" }
+map MAP15 "Inner Sanctum"      { nointermission  levelnum = 15  next = "MAP16" }
+map MAP16 "Nemesis Haunt"      { nointermission  levelnum = 16  next = "MAP17" }
+map MAP17 "Passage to Surface" { nointermission  levelnum = 17  next = "MAP18" }
+map MAP18 "Big Jims Domain"    { nointermission  levelnum = 18  next = "MAP19" }
+map MAP19 "Nolans Nasty"       { nointermission  levelnum = 19  next = "MAP20" }
+map MAP20 "Tile Tester 3"      { nointermission  levelnum = 20  next = "MAP21" }
+map MAP21 "Tile Tester 1"      { nointermission  levelnum = 21  next = "MAP22" }
+map MAP22 "Tile Tester 2"      { nointermission  levelnum = 22  next = "MAP23" }
+map MAP23 "Good Map to Use"    { nointermission  levelnum = 23 }
 
 // info-plane spawns -> actor classes (must match convert_udmf's BONUS_ED and the
 // scroll mapping 20012..20019). Monsters/warp numbers are reserved for later

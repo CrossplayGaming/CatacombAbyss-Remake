@@ -75,6 +75,18 @@ def main():
     for cnum, (base, frame) in SPRITE_MAP.items():
         img = decode(chunk, pt, cnum, True)     # magenta -> transparent
         w, h = img.size
+        if base not in CENTER:
+            # ground the feet: some pics (zombie 1-3 rows, skeleton 1) have
+            # transparent padding below the body, which floats the bottom-anchored
+            # sprite above the floor. Trim to the last opaque row (visual only --
+            # actor hitboxes don't come from the image).
+            px = img.load()
+            last = h - 1
+            while last > 0 and not any(px[x, last][3] > 0 for x in range(w)):
+                last -= 1
+            if last < h - 1:
+                img = img.crop((0, 0, w, last + 1))
+                h = last + 1
         cy = h // 2 if base in CENTER else h     # centre vs bottom-centre anchor
         write_png(OUT / f"{base}{frame}0.png", img, w // 2, cy)
         n += 1

@@ -99,6 +99,13 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   page text (game pauses; any fresh key closes). **Number keys 1-8 re-read
   collected scrolls** — wired from the start here, and retro-fixed in Cat3D too.
 
+- **Three sharpening fixes (NEW)** — (a) zombies/skeletons no longer float: their
+  sprites had 1-3 transparent rows under the feet, now trimmed (visual only — no
+  hitbox change); (b) the purple on the quit-confirm (and every message box) is
+  gone via gameinfo dimcolor, which applies on any config; (c) the Doom
+  intermission stats screen between levels is removed (the original fizzles
+  straight into the next level).
+
 ## 🅿️ Parking lot (future phases)
 - **N/W difficulty-selection screen** (menus phase): the original opens with the
   villain offering Novice (N) / Warrior (W) — a start screen (likely in the SHP*
