@@ -10,6 +10,8 @@
 class AbyssMonster : Actor
 {
     bool dormant;                   // buried/hidden foes stay true until they emerge
+    bool selfPaced;                 // runs its own state flow: auto-hunt may hand it
+                                    // a target but must NOT force it into See
     double hoverZ;                  // >0 = flyer pinned at this height off the floor
 
     Default
@@ -52,7 +54,7 @@ class AbyssMonster : Actor
             if (p && p.health > 0)
             {
                 target = p;
-                if (SeeState) SetState(SeeState);
+                if (SeeState && !selfPaced) SetState(SeeState);
             }
         }
         Super.Tick();
@@ -351,6 +353,7 @@ class AbyssWetMan : AbyssMonster
     override void PostBeginPlay()
     {
         Super.PostBeginPlay();
+        selfPaced = true;               // the bubble/rise/sink cycle drives itself
         bShootable = false;             // submerged: can't be hit, doesn't block
         bSolid = false;
     }
