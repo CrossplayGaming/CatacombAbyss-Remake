@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Build the game icon from the extracted wizard-hand sprite (CHND B, the
-crackling-energy casting frame) composited on a dark dungeon background.
+"""Build the game icon from the extracted wizard-hand sprite (AHND A) composited on a dark dungeon background.
 
 Emits a multi-size Windows .ico (build/assets/icon/catacomb.ico) and, for the
 single-file exe, the fixed-size 32bpp icon DIBs that get stamped into the
@@ -14,7 +13,7 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).parent.parent
-SRC = ROOT / "build" / "assets" / "sprites" / "CHNDB0.png"
+SRC = ROOT / "build" / "assets" / "sprites" / "AHNDA0.png"
 OUT = ROOT / "build" / "assets" / "icon"
 SIZES = (16, 32, 48, 256)
 BG = (18, 14, 20)          # near-black dungeon slate

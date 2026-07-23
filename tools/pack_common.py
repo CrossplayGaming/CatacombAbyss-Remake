@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared packaging for the Catacomb 3-D remake: turn the built IPK3 + engine
+"""Shared packaging for the Catacomb Abyss remake: turn the built IPK3 + engine
 into (1) a portable folder and (2) one self-contained exe. Used both by
 tools/package.py (packages the current build) and by the distributable builder
 kit (packages what it extracts from the player's own game copy).
@@ -18,7 +18,7 @@ from pathlib import Path
 
 PLAY_BAT = (
     "@echo off\r\n"
-    "REM Launch the portable Catacomb 3-D. Config + saves stay in this folder.\r\n"
+    "REM Launch the portable Catacomb Abyss. Config + saves stay in this folder.\r\n"
     'cd /d "%~dp0"\r\n'
     'start "" "uzdoom.exe" -iwad "catacomb.ipk3" %*\r\n')
 
@@ -57,8 +57,8 @@ def build_portable_folder(out, engine_dir, ipk3_path, launcher_path,
     launcher = bytearray(Path(launcher_path).read_bytes())
     if launcher_offsets:
         _stamp_icon(launcher, launcher_offsets, icon_dibs)
-    (out / "Catacomb 3-D.exe").write_bytes(bytes(launcher))   # iconed launcher
-    (out / "Play Catacomb 3-D.bat").write_bytes(PLAY_BAT.encode("ascii"))
+    (out / "Catacomb Abyss.exe").write_bytes(bytes(launcher))   # iconed launcher
+    (out / "Play Catacomb Abyss.bat").write_bytes(PLAY_BAT.encode("ascii"))
     # portable-mode marker: config/saves live here, no admin, no registry
     (out / "uzdoom_portable.ini").write_text("")
     return out
@@ -87,7 +87,7 @@ def build_single_exe(exe_path, folder, sfx_dir, title, icon_dibs=None):
     _stamp_icon(stub, sfx_dir / "icon_offsets.json", icon_dibs)
     cfg = (';!@Install@!UTF-8!\n'
            f'Title="{title}"\n'
-           'RunProgram="Catacomb 3-D.exe"\n'
+           'RunProgram="Catacomb Abyss.exe"\n'
            ';!@InstallEnd@!\n')
     exe_path.write_bytes(bytes(stub) + cfg.encode("utf-8") + arc.read_bytes())
     arc.unlink()

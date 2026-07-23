@@ -1,6 +1,6 @@
-"""Catacomb 3-D builder.
+"""Catacomb Abyss builder.
 
-Extracts assets from YOUR OWN copy of Catacomb 3-D (dropped into gamedata/) and
+Extracts assets from YOUR OWN copy of Catacomb Abyss (dropped into gamedata/) and
 produces a complete standalone game in two forms: a portable folder and one
 self-contained exe. No Doom WAD, no admin rights, and no game data ship with
 this kit -- everything derived from the original game is built on your machine.
@@ -14,9 +14,9 @@ from pathlib import Path
 ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT / "tools"))
 
-FOLDER = ROOT / "Catacomb 3-D"
-EXE = ROOT / "Catacomb 3-D.exe"
-REQUIRED = ["EGAGRAPH.C3D", "AUDIO.C3D", "GAMEMAPS.C3D"]
+FOLDER = ROOT / "Catacomb Abyss"
+EXE = ROOT / "Catacomb Abyss.exe"
+REQUIRED = ["EGAGRAPH.ABS", "AUDIO.ABS", "GAMEMAPS.ABS"]
 
 
 def pause():
@@ -36,14 +36,14 @@ def fail(msg):
 
 def main():
     print("=" * 60)
-    print(" CATACOMB 3-D BUILDER")
+    print(" CATACOMB ABYSS BUILDER")
     print("=" * 60)
 
     found = {f.name.upper() for f in (ROOT / "gamedata").rglob("*") if f.is_file()}
     missing = [r for r in REQUIRED if r not in found]
     if missing:
         print()
-        print("Your Catacomb 3-D game files were not found.")
+        print("Your Catacomb Abyss game files were not found.")
         print("Copy your game folder (or its files) into:")
         print("    " + str(ROOT / "gamedata"))
         print("The builder needs at least: " + ", ".join(REQUIRED))
@@ -57,18 +57,20 @@ def main():
     for wad in (ROOT / "src" / "maps").glob("*.wad") if (ROOT / "src" / "maps").is_dir() else []:
         wad.unlink()
 
-    import extract_graphics, extract_font, import_textures, import_sprites
-    import import_hand, import_hud, extract_levels, convert_udmf, render_sfx
+    import import_abyss_walls, import_abyss_hud, import_abyss_items
+    import import_abyss_monsters, import_abyss_hand, import_abyss_shp
+    import extract_font, extract_levels, convert_udmf, render_sfx
     steps = [
-        ("Extracting graphics, sprites and tiles", extract_graphics.main),
+        ("Staging the wall textures and flats", import_abyss_walls.main),
+        ("Staging the HUD, faces and scroll art", import_abyss_hud.main),
+        ("Staging the item and pickup sprites", import_abyss_items.main),
+        ("Staging the monster sprites", import_abyss_monsters.main),
+        ("Staging the wizard's hand", import_abyss_hand.main),
+        ("Decoding the title and story screens", import_abyss_shp.main),
         ("Extracting the game font", extract_font.main),
-        ("Staging wall and door textures", import_textures.main),
-        ("Staging monster and item sprites", import_sprites.main),
-        ("Staging the wizard's hand", import_hand.main),
-        ("Staging HUD, menu and title art", import_hud.main),
         ("Decoding the levels", extract_levels.main),
         ("Converting levels to engine maps", convert_udmf.main),
-        ("Rendering the AdLib sounds and music", render_sfx.main),
+        ("Rendering the AdLib sounds", render_sfx.main),
     ]
     for label, fn in steps:
         print()
@@ -101,14 +103,14 @@ def main():
 
     print()
     print(">> Building the single self-contained exe")
-    pack_common.build_single_exe(EXE, FOLDER, ROOT / "sfx", "Catacomb 3-D", dibs)
+    pack_common.build_single_exe(EXE, FOLDER, ROOT / "sfx", "Catacomb Abyss", dibs)
 
     print()
     print("=" * 60)
     print(" SUCCESS! Two ways to play:")
     print()
     print(" 1. Folder: " + str(FOLDER))
-    print('    Run "Catacomb 3-D.exe" inside (or "Play Catacomb 3-D.bat").')
+    print('    Run "Catacomb Abyss.exe" inside (or "Play Catacomb Abyss.bat").')
     print("    Fully portable - settings and saves stay in the folder,")
     print("    and it never needs administrator rights.")
     print()

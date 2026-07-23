@@ -1,40 +1,42 @@
 #!/usr/bin/env python3
-"""Assemble the freely shareable Catacomb 3-D BUILDER kit.
+"""Assemble the freely shareable Catacomb Abyss BUILDER kit.
 
 The kit contains only redistributable material: the UZDoom engine (GPL, with
 its license bundle), this project's remake code and conversion tools, the GPL
 source-release header objects needed to decode the data files, the placeholder-
 icon launcher, the 7-Zip self-extractor tooling, and an embedded Python runtime
 (with Pillow + PyOPL). NO original game data is included: the player drops their
-own Catacomb 3-D files into gamedata/ and runs BUILD, which extracts the assets
+own Catacomb Abyss files into gamedata/ and runs BUILD, which extracts the assets
 and produces a portable folder plus one self-contained exe.
 
-Output: build/builder/Catacomb3D-Builder/ (+ zip)
+Output: build/builder/CatacombAbyss-Builder/ (+ zip)
 """
 import shutil
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-KIT = ROOT / "build" / "builder" / "Catacomb3D-Builder"
-ZIP = ROOT / "build" / "builder" / "Catacomb3D-Builder.zip"
+KIT = ROOT / "build" / "builder" / "CatacombAbyss-Builder"
+ZIP = ROOT / "build" / "builder" / "CatacombAbyss-Builder.zip"
 CACHE = ROOT / "build" / "cache"
 PYEMBED = CACHE / "python-embed"
 
-TOOLS = ["c3d_common.py", "extract_graphics.py", "extract_font.py",
-         "import_textures.py", "import_sprites.py", "import_hand.py",
-         "import_hud.py", "extract_levels.py", "convert_udmf.py",
+TOOLS = ["c3d_common.py", "extract_font.py", "import_abyss_walls.py",
+         "import_abyss_hud.py", "import_abyss_items.py",
+         "import_abyss_monsters.py", "import_abyss_hand.py",
+         "import_abyss_shp.py", "extract_levels.py", "convert_udmf.py",
          "render_sfx.py", "make_icon.py", "pack_common.py"]
-REF_OBJS = ["C3DEHEAD.OBJ", "C3DEDICT.OBJ", "C3DMHEAD.OBJ", "C3DAHEAD.OBJ",
-            "C3DADICT.OBJ"]
+REF_OBJS = ["ABSEHEAD.OBJ", "ABSEDICT.OBJ", "ABSMHEAD.OBJ", "ABSAHEAD.OBJ",
+            "ABSADICT.OBJ", "GFXE_ABS.H", "GFXE_ABS.EQU", "AUDIOABS.H",
+            "C4_DRAW.C"]
 
-GAMEDATA_NOTE = """Put your own Catacomb 3-D game files in this folder.
+GAMEDATA_NOTE = """Put your own Catacomb Abyss game files in this folder.
 
 You can copy your whole game folder here, or just the files. The builder
 needs (at least):
-    EGAGRAPH.C3D   AUDIO.C3D   GAMEMAPS.C3D
+    EGAGRAPH.ABS   AUDIO.ABS   GAMEMAPS.ABS
 
-Then run "BUILD CATACOMB 3-D.bat" in the folder above.
+Then run "BUILD CATACOMB ABYSS.bat" in the folder above.
 """
 
 BUILD_BAT = (
@@ -42,28 +44,28 @@ BUILD_BAT = (
     "cd /d \"%~dp0\"\r\n"
     "python\\python.exe builder.py\r\n")
 
-README = """CATACOMB 3-D - BUILDER KIT
+README = """CATACOMB ABYSS - BUILDER KIT
 ==========================
 
-A faithful recreation of id Software's Catacomb 3-D: The Descent (1991,
+A faithful recreation of id Software's Catacomb Abyss: The Descent (1991,
 published by Softdisk) for the modern UZDoom engine - textured walls,
 mouse-look, widescreen and modern resolutions, with the original feel
 kept by default.
 
 This kit contains NO original game content. It builds the game from
-YOUR OWN copy of Catacomb 3-D.
+YOUR OWN copy of Catacomb Abyss.
 
 QUICK START
 -----------
-1. Copy your Catacomb 3-D game files into the "gamedata" folder.
-   (The builder looks for EGAGRAPH.C3D, AUDIO.C3D and GAMEMAPS.C3D;
+1. Copy your Catacomb Abyss game files into the "gamedata" folder.
+   (The builder looks for EGAGRAPH.ABS, AUDIO.ABS and GAMEMAPS.ABS;
     any subfolder layout is fine.)
-2. Run "BUILD CATACOMB 3-D.bat" and wait a minute or two.
+2. Run "BUILD CATACOMB ABYSS.bat" and wait a minute or two.
 3. It produces TWO results:
-   - "Catacomb 3-D" folder: run "Catacomb 3-D.exe" inside (or the Play
+   - "Catacomb Abyss" folder: run "Catacomb Abyss.exe" inside (or the Play
      bat). Fully portable - settings and saves live in the folder, and
      it never needs administrator rights.
-   - "Catacomb 3-D.exe": the whole game in ONE self-contained file,
+   - "Catacomb Abyss.exe": the whole game in ONE self-contained file,
      wearing an icon rendered from your game's own art. It unpacks
      itself and launches; saves go to Documents. No admin rights.
    No Doom WAD is needed; this is a standalone game.
@@ -73,7 +75,7 @@ QUICK START
 REQUIREMENTS
 ------------
 - Windows, 64-bit
-- Your own copy of Catacomb 3-D (c) Softdisk Publishing
+- Your own copy of Catacomb Abyss (c) Softdisk Publishing
 
 CREDITS AND LICENSES
 --------------------
@@ -81,9 +83,9 @@ CREDITS AND LICENSES
   unofficial fan project, not affiliated with or endorsed by the rights
   holders. Original game data is NOT included and is never redistributed
   by this kit.
-- Remake code and conversion tools: derived from the Catacomb 3-D source
+- Remake code and conversion tools: derived from the Catacomb Abyss source
   code released by Flat Rock Software under the GPLv2
-  (github.com/FlatRockSoft/Catacomb3D). The bundled *.OBJ header objects
+  (github.com/FlatRockSoft/CatacombAbyss). The bundled *.OBJ header objects
   are from that same GPL source release.
 - UZDoom engine: GPLv3 - source at github.com/UZDoom/UZDoom
   (engine license texts are in engine/uzdoom/licenses.zip).
@@ -115,7 +117,7 @@ def main():
         if not need.exists():
             raise SystemExit("missing prerequisite: " + str(need))
     for obj in REF_OBJS:
-        if not (ROOT / "reference" / "Catacomb3D" / obj).is_file():
+        if not (ROOT / "reference" / "CatacombAbyss" / obj).is_file():
             raise SystemExit("missing reference header: " + obj)
 
     if KIT.exists():
@@ -137,10 +139,10 @@ def main():
     shutil.copy2(ROOT / "tools" / "builder_main.py", KIT / "builder.py")
 
     # GPL source-release header objects (needed to decode the data files)
-    (KIT / "reference" / "Catacomb3D").mkdir(parents=True)
+    (KIT / "reference" / "CatacombAbyss").mkdir(parents=True)
     for obj in REF_OBJS:
-        shutil.copy2(ROOT / "reference" / "Catacomb3D" / obj,
-                     KIT / "reference" / "Catacomb3D" / obj)
+        shutil.copy2(ROOT / "reference" / "CatacombAbyss" / obj,
+                     KIT / "reference" / "CatacombAbyss" / obj)
 
     # launcher (placeholder icon; the build stamps the real one) + sfx tools
     shutil.copy2(CACHE / "launcher.exe", KIT / "launcher.exe")
@@ -152,9 +154,9 @@ def main():
     shutil.copytree(PYEMBED, KIT / "python")
 
     (KIT / "gamedata").mkdir()
-    (KIT / "gamedata" / "PUT YOUR CATACOMB 3-D FILES HERE.txt").write_text(
+    (KIT / "gamedata" / "PUT YOUR CATACOMB ABYSS FILES HERE.txt").write_text(
         GAMEDATA_NOTE, encoding="utf-8")
-    (KIT / "BUILD CATACOMB 3-D.bat").write_text(BUILD_BAT, encoding="ascii")
+    (KIT / "BUILD CATACOMB ABYSS.bat").write_text(BUILD_BAT, encoding="ascii")
     (KIT / "README.txt").write_text(README, encoding="utf-8")
 
     if ZIP.exists():

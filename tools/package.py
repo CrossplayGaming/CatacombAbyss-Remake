@@ -23,8 +23,8 @@ LAUNCHER = ROOT / "build" / "cache" / "launcher.exe"
 LAUNCHER_OFFS = ROOT / "build" / "cache" / "launcher_icon_offsets.json"
 SFX = ROOT / "build" / "cache" / "sfx"
 OUT = ROOT / "release"
-FOLDER = OUT / "Catacomb 3-D"
-EXE = OUT / "Catacomb 3-D.exe"
+FOLDER = OUT / "Catacomb Abyss"
+EXE = OUT / "Catacomb Abyss.exe"
 
 
 def main():
@@ -41,13 +41,13 @@ def main():
                                       LAUNCHER_OFFS, make_icon.make_dibs())
 
     print(">> single self-contained exe")
-    pack_common.build_single_exe(EXE, FOLDER, SFX, "Catacomb 3-D",
+    pack_common.build_single_exe(EXE, FOLDER, SFX, "Catacomb Abyss",
                                  make_icon.make_dibs())
 
     fsize = sum(f.stat().st_size for f in FOLDER.rglob("*") if f.is_file())
     print()
     print("done:")
-    print(f"  folder: {FOLDER}  ({fsize/1e6:.1f} MB)  -> Catacomb 3-D.exe / Play bat")
+    print(f"  folder: {FOLDER}  ({fsize/1e6:.1f} MB)  -> Catacomb Abyss.exe / Play bat")
     print(f"  single: {EXE}  ({EXE.stat().st_size/1e6:.1f} MB)")
 
 

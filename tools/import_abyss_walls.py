@@ -18,12 +18,12 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from c3d_common import huff_expand, omf_extract, decode_planar, EGA
+from c3d_common import huff_expand, omf_extract, decode_planar, EGA, GAMEDATA
 from PIL import Image
 
 ROOT = Path(__file__).parent.parent
 REF = ROOT / "reference" / "CatacombAbyss"
-GD = ROOT / "gamedata" / "Abyss"
+GD = GAMEDATA        # found recursively; any layout under gamedata/ works
 TEX = ROOT / "build" / "assets" / "textures"
 FLATS = ROOT / "build" / "assets" / "flats"
 NUMCHUNKS, STARTPICS, NUMFLOORS = 626, 4, 71
