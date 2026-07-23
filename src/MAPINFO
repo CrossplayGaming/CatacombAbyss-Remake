@@ -21,6 +21,7 @@ gameinfo
     // translucent purple that shows through our EGA palette on every prompt
     // (quit confirm etc). gameinfo applies regardless of the user's config,
     // unlike the DEFCVARS seed.
+    borderflat = "ABORDER"          // view-border backdrop: the cracked stone
     dimcolor = "10 14 14"
     dimamount = 0.9
 }

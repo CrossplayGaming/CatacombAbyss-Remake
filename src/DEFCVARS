@@ -1,9 +1,8 @@
 version 228
 screenblocks 10
 crosshair 0
-wipetype 2          // level transition: Burn = a pixel dissolve, the closest
-                    // GZDoom wipe to the original's fizzle-fade. Switchable in
-                    // Abyss Options.
+wipetype 3          // level transition: Crossfade (user preference; the
+                    // original's fizzle has no true GZDoom equivalent).
 dimamount 0.9       // menu backdrop dim: near-opaque dark. The engine's default
 dimcolor "10 14 14" // translucent dim renders magenta through the EGA PLAYPAL;
                     // this neutralises it on every built-in menu (teal-black).

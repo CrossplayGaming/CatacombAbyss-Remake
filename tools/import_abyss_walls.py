@@ -124,6 +124,10 @@ def main():
     # + lightning can swap the ceiling through them at runtime.
     for i, rgb in enumerate(EGA):
         solid_flat(FLATS / f"CEGA{i:02d}.png", rgb)
+    # the view-border backdrop (gameinfo borderflat): the cracked grey-teal stone
+    import shutil as _sh
+    if (TEX / "AW015.png").is_file():
+        _sh.copy(TEX / "AW015.png", FLATS / "ABORDER.png")
     (ROOT / "build" / "abyss_walls.json").write_text(json.dumps(tilemap))
     print(f"walls: {len(texname)} unique textures (dims {sorted(dims)}), "
           f"{len(tilemap)} tile values mapped -> {TEX}")

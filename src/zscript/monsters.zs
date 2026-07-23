@@ -22,6 +22,7 @@ class AbyssMonster : Actor
         Mass 100;
         MeleeRange 44;
         PainChance 48;
+        +NOBLOOD                    // the EGA originals have no blood or decals
         +NOINFIGHTING
         Obituary "%o was slain in the Abyss.";
     }
