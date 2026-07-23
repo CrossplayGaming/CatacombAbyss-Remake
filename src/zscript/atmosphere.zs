@@ -6,6 +6,20 @@
 // sky_lightning {1, 9, 15 white, 8, 0} at 1 tic per step.
 //
 // The "sky" here is the ceiling flat, so a colour step re-flats every sector.
+// Nightfall is remembered for the rest of the game: BGFLAGS persists across
+// levels in the original (only NewGame clears it), so coming back to the Towne
+// Cemetery after dark opens straight to black with no second sunset. Carried as
+// player inventory, which survives level changes the same way the keys do.
+class AbyssNightToken : Inventory
+{
+    Default
+    {
+        Inventory.MaxAmount 1;
+        +INVENTORY.UNDROPPABLE
+        +INVENTORY.KEEPDEPLETED
+    }
+}
+
 class AbyssSky : EventHandler
 {
     const STEP = 90;                 // tics per day->night colour step (@35Hz)
@@ -41,7 +55,13 @@ class AbyssSky : EventHandler
     {
         int ln = level.levelnum;
         lightningLevel = (ln == 1 || ln == 2 || ln == 4);
-        if (ln == 1)
+        // night already fallen earlier this game? then it stays night
+        bool wasNight = false;
+        let p = players[0].mo;
+        if (p && p.CountInv("AbyssNightToken") > 0)
+            wasNight = true;
+
+        if (ln == 1 && !wasNight)
         {
             isNight = false;
             fading = true;
@@ -51,7 +71,7 @@ class AbyssSky : EventHandler
         }
         else
         {
-            isNight = true;          // every other level is already dark
+            isNight = true;          // other levels, or we've already seen dusk
         }
     }
 
@@ -70,6 +90,8 @@ class AbyssSky : EventHandler
                 {
                     fading = false;
                     isNight = true;
+                    let p = players[0].mo;      // remember it for the rest of the game
+                    if (p) p.GiveInventory("AbyssNightToken", 1);
                 }
             }
             return;

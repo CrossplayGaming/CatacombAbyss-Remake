@@ -10,6 +10,7 @@
 class AbyssMonster : Actor
 {
     bool dormant;                   // buried/hidden foes stay true until they emerge
+    double hoverZ;                  // >0 = flyer pinned at this height off the floor
 
     Default
     {
@@ -55,6 +56,12 @@ class AbyssMonster : Actor
             }
         }
         Super.Tick();
+        // The original is a flat raycaster: every object shares one plane and
+        // nothing can stack. Here flyers are real 3D actors, so jostling in a
+        // crowd can shove one upward -- and with +NOGRAVITY it stays there, above
+        // the shots. Pin them back to their hover height.
+        if (hoverZ > 0 && health > 0 && pos.z != floorz + hoverZ)
+            SetZ(floorz + hoverZ);
     }
 }
 
@@ -173,7 +180,8 @@ class AbyssBat : AbyssMonster
     override void PostBeginPlay()
     {
         Super.PostBeginPlay();
-        SetZ(pos.z + 28);           // hover near the player's eye level
+        hoverZ = 28;                // hover near eye level, pinned (see Tick)
+        SetZ(floorz + hoverZ);
     }
     States
     {
@@ -279,7 +287,8 @@ class AbyssEye : AbyssMonster
     override void PostBeginPlay()
     {
         Super.PostBeginPlay();
-        SetZ(pos.z + 28);           // hover at ~eye level (hitbox then meets shots)
+        hoverZ = 28;                // hover at eye level, pinned (see Tick)
+        SetZ(floorz + hoverZ);
     }
     States
     {
