@@ -75,18 +75,30 @@ class AbyssZombie : AbyssMonster
         // they claw out in a wave rather than all at once. (=/2 for 35Hz.)
         riseDelay = 60 + random(0, 240);
     }
+    // How near the player must be before a zombie claws out. NOTE: the original
+    // has no such check -- zm_wait_to_rise only counts its delay down, so every
+    // zombie surfaces shortly after nightfall. But GZDoom's A_Chase pathfinds far
+    // better than the original's ChaseThink (which bogged down on geometry), so a
+    // global release means all 15 reliably converge at once. Gating the rise on
+    // proximity keeps nightfall as the precondition it is, while restoring the
+    // "the ground opens as you walk past" feel. Tune or drop to go literal.
+    const RISE_RANGE = 320.0;       // ~5 tiles
+
     States
     {
     Spawn:                          // buried: wait for nightfall, then our turn
         TNT1 A 8
         {
-            if (!AbyssSky.NightFallen())    // zm_wait_for_dark (level 1 only)
+            if (!AbyssSky.NightFallen())    // zm_wait_for_dark: night gates it
                 return ResolveState(null);
             if (riseDelay > 0)              // zm_wait_to_rise (staggered)
             {
                 riseDelay -= 8;
                 return ResolveState(null);
             }
+            let p = players[0].mo;          // ...and only once we're worth rising for
+            if (!p || p.health <= 0 || Distance2D(p) > RISE_RANGE)
+                return ResolveState(null);
             return ResolveState("Rise");
         }
         loop;
