@@ -49,14 +49,27 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   - Verify each fires/heals, consumes the item, and that bolt/nuke shots also open
     destructable walls. (Config regenerated so Z/X/C are bound.)
 
+- **Sky / atmosphere (NEW)** — per-level sky+ground colours now come from the real
+  tables (C4_PLAY.C sky_colors/gnd_colors), so Towne Cemetery's ground is GREEN
+  (was placeholder grey). On MAP01 the sky opens in daylight and fades bright-blue
+  -> blue -> dark-grey -> black over ~10s, then random **lightning** flashes
+  (through white) on MAP01/02/04. Confirm the fade + a lightning flash.
+- **Zombies now wait for NIGHTFALL** (not proximity — my earlier guess was wrong;
+  `zm_wait_for_dark` gates them on the night flag), then claw out on a staggered
+  per-zombie delay so they emerge in a wave. Confirm they stay buried until the
+  sky goes dark, then rise raggedly.
+- **Tombstones placed** — the 3 gravestone shapes are now solid scenery (13 in
+  Towne Cemetery). Confirm they look/block right.
 - **Wizard's hand weapon** — the hand psprite (AHNDA0) rises from the bottom while
   you fire (Ctrl) and lowers after ~0.86s; it's hidden at rest (faithful -- the
   original lowers handheight to 0). Single frame, no charge/crackle (Abyss is
   single-shot). Confirm: it rises/lowers right, is centered, and — the important
   part — lines up at the bottom in BOTH HUD modes (full status bar = screenblocks
-  10, minimal = 11). Uses Cat3D's HAND_X 161 / bar-y 104 / low-y 128; nudge those
-  if it sits too high/low in either mode. (Firing moved from a player-Tick hack to
-  a real Weapon; bolt/nuke item bursts don't raise the hand yet — minor, later.)
+  10, minimal = 11). The raised height is now DERIVED (rests on the screen bottom
+  in minimal, on the status-panel's top edge in the full HUD, following
+  abyss_hudscale) rather than Cat3D's fixed values — the full-HUD hand was sinking
+  behind the panel. (Firing moved from a player-Tick hack to a real Weapon;
+  bolt/nuke item bursts don't raise the hand yet — minor, later.)
 
 ## 🅿️ Parking lot (future phases)
 - **N/W difficulty-selection screen** (menus phase): the original opens with the

@@ -48,22 +48,30 @@ class AbyssMonster : Actor
 class AbyssZombie : AbyssMonster
 {
     Default { Health 5; Speed 4.9; Radius 20; Height 52; }
+    int riseDelay;
     override void PostBeginPlay()
     {
         Super.PostBeginPlay();
         dormant = true;             // underground: don't hunt yet
         bSolid = false;
-        bShootable = false;
+        bShootable = false;         // C4: flags &= ~of_shootable while buried
+        // C4 SpawnZombie staggers them: base + random(2*60 .. 6*60) @70Hz, so
+        // they claw out in a wave rather than all at once. (=/2 for 35Hz.)
+        riseDelay = 60 + random(0, 240);
     }
     States
     {
-    Spawn:                          // underground: invisible, watch for the player
+    Spawn:                          // buried: wait for nightfall, then our turn
         TNT1 A 8
         {
-            let p = players[0].mo;
-            if (p && p.health > 0 && Distance2D(p) < 224)
-                return ResolveState("Rise");
-            return ResolveState(null);
+            if (!AbyssSky.NightFallen())    // zm_wait_for_dark (level 1 only)
+                return ResolveState(null);
+            if (riseDelay > 0)              // zm_wait_to_rise (staggered)
+            {
+                riseDelay -= 8;
+                return ResolveState(null);
+            }
+            return ResolveState("Rise");
         }
         loop;
     Rise:                           // crawl out of the ground (ZOMB_APPEAR 1-4)

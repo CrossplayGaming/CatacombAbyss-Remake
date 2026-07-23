@@ -20,13 +20,7 @@ class AbyssHand : Weapon
     const HAND_RISE = 8;
     const HAND_FALL = 4;
     const HANDPAUSE = 30;
-    const HAND_X = 161;               // centre the hand in the view (Cat3D value)
-    // psprite-y of the fully-raised hand differs by view size: the weapon layer's
-    // floor is the status-bar top in the full HUD (screenblocks <= 10) vs the
-    // screen bottom in the minimal/none HUD (>= 11), so the wrist reaches a lower
-    // y there. At rest (handHeight 0) the hand sits at fullY+MAXHH, off-screen.
-    const HAND_FULL_BAR = 104;
-    const HAND_FULL_LOW = 128;
+    const HAND_X = 161;               // centre the hand in the view
 
     Default
     {
@@ -38,13 +32,28 @@ class AbyssHand : Weapon
         +WEAPON.NOALERT
     }
 
-    // slide the hand psprite for the current handHeight, choosing the y by HUD
+    // Slide the hand psprite for the current handHeight. The fully-raised hand
+    // rests its wrist on the view "floor": the screen bottom (y 200) in the
+    // minimal HUD, or the TOP of the status panel in the full HUD. Our panel is an
+    // overlay (SetSize height 0 -- the view isn't shrunk), so in the full HUD the
+    // hand must stop at the panel edge or it hides behind it. Derived, not tuned:
+    // fullY = floor - MAXHH (minimal: 200-72 = 128), and it follows abyss_hudscale.
     action void A_ShowHand()
     {
         int sb = 10;
         let cv = CVar.FindCVar("screenblocks");
         if (cv) sb = cv.GetInt();
-        double fullY = (sb >= 11) ? HAND_FULL_LOW : HAND_FULL_BAR;
+
+        double floorY = 200.0;                       // minimal/none: screen bottom
+        if (sb <= 10)                                // full panel: its top edge
+        {
+            double scale = 0.66;
+            let hs = CVar.FindCVar("abyss_hudscale");
+            if (hs && hs.GetFloat() > 0.1) scale = hs.GetFloat();
+            floorY = 200.0 - 80.0 * scale;           // panel is 80 tall, scaled
+        }
+        double fullY = floorY - MAXHH;
+
         let psp = player.GetPSprite(PSP_WEAPON);
         if (psp) psp.alpha = invoker.handHeight > 0 ? 1.0 : 0.0;   // gone when lowered
         A_WeaponOffset(HAND_X, fullY + (MAXHH - invoker.handHeight));

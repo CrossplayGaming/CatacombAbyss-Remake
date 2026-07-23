@@ -33,6 +33,7 @@ SPRITE_MAP = {
     133: ("GEMB", "A"), 134: ("GEMB", "B"),
     135: ("GEMY", "A"), 136: ("GEMY", "B"),
     137: ("GEMP", "A"), 138: ("GEMP", "B"),
+    47: ("TOMB", "A"), 48: ("TOMB", "B"), 49: ("TOMB", "C"),      # tombstone scenery
     120: ("FTIM", "A"), 121: ("FTIM", "B"),                       # freeze-time bonus
     139: ("SCRL", "A"),                                           # scroll
     140: ("CHST", "A"),                                           # treasure chest

@@ -68,6 +68,22 @@ _AW = json.loads((Path(__file__).parent.parent / "build" / "abyss_walls.json")
 # DoomEdNums) and the behavior codes handed to the ZScript door handler.
 DOOR_ED = 20040
 EXPWALL_ED = 20041
+TOMB_ED = 20060          # +0/+1/+2 = the three tombstone shapes
+
+# Per-level sky (ceiling) and ground (floor) EGA colours, C4_PLAY.C sky_colors[]
+# / gnd_colors[] (0xNNNN -> EGA colour NN). Towne Cemetery is green-grounded; its
+# sky starts blue and fades to black at nightfall (handled in ZScript).
+SKY_COLORS = [0x00, 0x00, 0x00, 0x00, 0x08, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
+              0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+GND_COLORS = [0x02, 0x02, 0x06, 0x02, 0x07, 0x05, 0x08, 0x06, 0x01, 0x08, 0x06,
+              0x04, 0x08, 0x0c, 0x0e, 0x08, 0x08, 0x0c, 0x00, 0x07, 0x08]
+
+
+def level_flats(idx):
+    """(floor, ceiling) flat names for extraction level idx (0-based)."""
+    sky = SKY_COLORS[idx] if idx < len(SKY_COLORS) else 0x00
+    gnd = GND_COLORS[idx] if idx < len(GND_COLORS) else 0x08
+    return f"CEGA{gnd:02d}", f"CEGA{sky:02d}"
 DOOR_CODE = {"open": 0, "warp": 1, "warp_next": 2, "blocked": 3,
              "victory": 4, "expwall": 5}
 
@@ -209,10 +225,11 @@ def convert(level: dict, idx: int) -> str:
         out.append(f'sidedef {{ sector = {fs}; texturemiddle = "{tex}"; }}')
         out.append(f'sidedef {{ sector = {bs}; texturemiddle = "{tex}"; }}')
         side += 2
-    out.append('sector { texturefloor = "CFLOOR"; textureceiling = "CCEIL"; '
+    fl, cl = level_flats(idx)                      # this level's ground/sky colour
+    out.append(f'sector {{ texturefloor = "{fl}"; textureceiling = "{cl}"; '
                'heightfloor = 0; heightceiling = 64; lightlevel = 192; }')
     for (ox, oy) in sorted(openable):              # open-door sectors (like floor;
-        out.append('sector { texturefloor = "CFLOOR"; textureceiling = "CCEIL"; '
+        out.append(f'sector {{ texturefloor = "{fl}"; textureceiling = "{cl}"; '
                    'heightfloor = 0; heightceiling = 64; lightlevel = 192; }')
     #                                                the door look is the mid-tex)
 
@@ -242,6 +259,14 @@ def convert(level: dict, idx: int) -> str:
             flags = " ".join(f"skill{s} = true;" for s in skills)
             out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {ed}; {flags} '
                        'single = true; coop = true; dm = true; }')
+        elif o["kind"] == "decoration" and o["type"] == "tombstone":
+            # the three gravestone shapes (SpawnTombstone x,y,tile-46); solid
+            ed = TOMB_ED + min(2, max(0, o.get("variant", 0)))
+            dx, dy = o["x"] * T + T // 2, (h - o["y"]) * T - T // 2
+            out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {ed}; '
+                       'skill1 = true; skill2 = true; skill3 = true; '
+                       'skill4 = true; skill5 = true; single = true; '
+                       'coop = true; dm = true; }')
         elif o["kind"] == "bonus":
             item = o["item"]
             # scroll1..8 -> 20012..20019 (CatScroll1..8); other bonuses via table

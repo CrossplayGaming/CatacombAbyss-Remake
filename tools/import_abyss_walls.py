@@ -119,6 +119,11 @@ def main():
 
     solid_flat(FLATS / "CFLOOR.png", (0x55, 0x55, 0x55))   # EGA 8 dark grey
     solid_flat(FLATS / "CCEIL.png", (0x00, 0x00, 0x00))    # EGA 0 black
+    # One solid flat per EGA colour, so each level's sky/ground can use its real
+    # colour (C4_PLAY.C sky_colors / gnd_colors) and the Towne Cemetery day->night
+    # + lightning can swap the ceiling through them at runtime.
+    for i, rgb in enumerate(EGA):
+        solid_flat(FLATS / f"CEGA{i:02d}.png", rgb)
     (ROOT / "build" / "abyss_walls.json").write_text(json.dumps(tilemap))
     print(f"walls: {len(texname)} unique textures (dims {sorted(dims)}), "
           f"{len(tilemap)} tile values mapped -> {TEX}")
