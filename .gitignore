@@ -1,6 +1,9 @@
 # --- Original game data: NEVER commit (personal-use extraction model) ---
 gamedata/
 
+# Built distribution (contains original-derived assets) - NEVER commit
+release/
+
 # Extracted / derived original assets — nothing generated under build/ is
 # ever committed (proof dumps, extracted gfx/levels/sounds all live here)
 build/
