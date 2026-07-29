@@ -95,3 +95,33 @@ They look like siblings and share an engine, but:
 section), and `git log` — every commit cites its source line.
 
 **Snapshot to fall back to:** git tag `pre-retrofit-fixes`.
+
+---
+
+## Worth checking here: the save/load bug found in Hovertank (2026-07-29)
+
+Hovertank's post-audit turned up a Critical defect this engine makes easy to write. Worth one
+look here rather than assuming either way.
+
+**The trap:** `WorldLoaded` fires again when a savegame is loaded. The engine provides
+`WorldEvent.IsSaveGame` precisely so a handler can tell that from a fresh level. A handler that
+doesn't check it re-runs its fresh-level setup over the restored game — in Hovertank that reset
+the level timer to full, replayed the briefing and discarded the rescue tally, silently, on
+every load.
+
+**This port is structurally safer than Hovertank was**, for a real reason: its run state does not
+live in EventHandler fields. But it has **one specific candidate worth testing**:
+
+- `atmosphere.zs` `WorldLoaded` recomputes `isNight` and `lightningLevel` from the level number
+  and an `AbyssNightToken` inventory check. Inventory *is* serialized, so it should self-heal —
+  but the day/night state is exactly the kind of thing that would visibly snap back on load if
+  the token isn't granted at the moment you saved. **Test:** save on Level 1 after nightfall,
+  load, and confirm it is still night. If it flips back to day, that's this bug.
+- `scrolls.zs` `WorldLoaded` clears `reading` and unfreezes — desirable on a load, not a defect.
+
+Nothing in `src/zscript/` references `IsSaveGame`, and Save/Load are exposed in `MENUDEF`.
+Note this project already has real saves on disk (`Documents/My Games/Catacomb Abyss/` holds
+autosaves and a manual save), so unlike Hovertank the path is demonstrably in use.
+
+Reference implementation: Hovertank `1532774` (`RestoreFromSave()`); the trap is recorded in the
+audit skill's `known-pitfalls.md`.
