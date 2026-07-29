@@ -5,27 +5,31 @@ Ported from the Catacomb 3-D harness (F:\\CatacombDoom\\tools\\fidelity_check.py
 The conversion rules and the double-entry structure are identical; the spec
 table, the state parser and the verification *status model* are Abyss's.
 
-WHY THIS ONE IS DIFFERENT -- read before trusting a green run:
-
-  Catacomb 3-D's harness can prove its numbers because the full GPL C source
-  sits in reference/. Abyss's reference/ holds only C4_DRAW.C and headers --
-  the gameplay source this port actually cites (C4_ACT1.C, C4_PLAY.C,
-  C4_WIZ.C, C4_GAME.C) is NOT present anywhere on disk. So a value here can
-  be in one of three states, and the harness reports them separately:
+Three result states, reported separately:
 
     PASS         verified against a real file:line that was re-read this run
     UNVERIFIED   the port asserts it, but the cited source is absent --
                  NOT evidence of fidelity, just an honest "unknown"
     FAIL         provably wrong
 
-  Some checks need no original at all: they test the port against its OWN
-  stated conversion rule, so an internal contradiction is provable today.
-  Those run regardless and are the most valuable thing here right now.
+  UNVERIFIED exists because this port shipped before its own source was
+  available: reference/ held only C4_DRAW.C and headers, while the port
+  cited C4_ACT1.C, C4_PLAY.C and C4_WIZ.C. The gameplay source has since
+  been placed in reference/CatacombAbyss and every value below is now
+  cited to a real line, so a clean run currently means something. Keep the
+  state: it is what stops a future gap being mistaken for a pass.
+
+  That gap was not harmless. Three values inferred from the port's own
+  numbers were wrong (skeleton 2036 not 2048, eye 1200 not 1178, wetman
+  1000 not 1024), and an earlier melee check asserted only that the port's
+  damage values were *uniform* -- which passed, while uniformity was
+  precisely the defect the original disproves.
 
   Shared-creature cross-reference: Abyss runs the Catacomb 3-D engine and
-  reuses several creatures, so where the sibling repo's C3 source is
-  available the harness cross-checks against it. A cross-reference is
-  corroboration, not proof -- Abyss was free to retune any value.
+  reuses several creatures, so the harness cross-checks the sibling repo's
+  C3 source where available. That is corroboration, not proof -- Abyss
+  retuned some values (the mage is 3072 here against Cat3D's 2048), and
+  where they differ the C4 source wins.
 
 Conversion rules (identical to the Cat3D harness):
   * Original sim 70 Hz, GZDoom playsim 35 Hz -> per-tic quantities DOUBLE.
@@ -65,42 +69,63 @@ def speed(fixed):
 
 
 # ---------------------------------------------------------------- spec table
-# Monster -> (port class, original C4 fixed speed, citation, C3D cross-ref)
+# Every value below was read out of the Flat Rock Software GPL release now
+# sitting in reference/CatacombAbyss, and every citation is re-read at run
+# time. Three values that had been *inferred* from the port's own numbers
+# turned out wrong once the real source arrived (skeleton 2036 not 2048, eye
+# 1200 not 1178, wetman 1000 not 1024) -- which is the entire argument for
+# double-entry over "the port says so".
 #
-# citation is (file, line) when known. Line is None where the cited source
-# file is not on disk: the port asserts the value but nothing can confirm it,
-# and inventing a line number would defeat the whole double-entry design.
-# Filling these in is the first job once the C4 source is available.
-#
-# c3d is (label, file, line, fixed) for creatures Catacomb 3-D also has.
+# monster -> (port class, fixed speed, speed line, hp, hp line,
+#             melee damage, melee citation or None for ranged/no-melee)
+SPEED_F = "C4_ACT1.C"       # SpawnX functions
+STATE_F = "C4_STATE.C"      # the melee damage switch
+
 MONSTERS = {
-    "zombie":    ("AbyssZombie",    2500, ("C4_ACT1.C", None), None),
-    "spook":     ("AbyssSpook",     1900, ("C4_ACT1.C", None), None),
-    "bat":       ("AbyssBat",       2000, ("C4_ACT1.C", None),
-                  ("bat.speed", "C3_ACT1.C", 958, 2000)),
-    "orc":       ("AbyssOrc",       1536, ("C4_ACT1.C", None),
-                  ("orc.speed", "C3_ACT1.C", 460, 1536)),
-    "troll":     ("AbyssTroll",     2500, ("C4_ACT1.C", None),
-                  ("troll.speed", "C3_ACT1.C", 374, 2500)),
-    "skeleton":  ("AbyssSkeleton",  2048, ("C4_ACT1.C", None), None),
-    "demon":     ("AbyssDemon",     2048, ("C4_ACT1.C", None),
-                  ("demon.speed", "C3_ACT1.C", 545, 2048)),
-    "reddemon":  ("AbyssRedDemon",  2048, ("C4_ACT1.C", None), None),
-    "eye":       ("AbyssEye",       1178, ("C4_ACT1.C", None), None),
-    "mage":      ("AbyssMage",      3072, ("C4_ACT1.C", None),
-                  ("mage.speed", "C3_ACT1.C", 721, 2048)),
-    "grelminar": ("AbyssGrelminar", 2048, ("C4_ACT1.C", None),
-                  ("nemesis.speed", "C3_ACT1.C", 849, 2048)),
-    "wetman":    ("AbyssWetMan",    1024, ("C4_ACT1.C", None), None),
+    "zombie":    ("AbyssZombie",    2500,  784, 5,   786,  8,  (STATE_F, 159)),
+    "spook":     ("AbyssSpook",     1900,  909, 5,   911,  2,  (STATE_F, 166)),
+    "bat":       ("AbyssBat",       2000, 1819, 1,  1818,  4,  (SPEED_F, 1922)),
+    "orc":       ("AbyssOrc",       1536, 1352, 6,  1354,  4,  (STATE_F, 155)),
+    "troll":     ("AbyssTroll",     2500,  522, 14,  525,  8,  (STATE_F, 159)),
+    "skeleton":  ("AbyssSkeleton",  2036, 1168, 12, 1170,  6,  (STATE_F, 169)),
+    "demon":     ("AbyssDemon",     2048, 1437, 50, 1439, 15,  (STATE_F, 163)),
+    "reddemon":  ("AbyssRedDemon",  2048, 1638, 50, 1640, 15,  (STATE_F, 163)),
+    "eye":       ("AbyssEye",       1200, 1240, 14, 1242, None, None),
+    "mage":      ("AbyssMage",      3072, 1519, 5,  1521, None, None),
+    "grelminar": ("AbyssGrelminar", 2048, 1732, 100, 1734, None, None),
+    "wetman":    ("AbyssWetMan",    1000,  612, 18,  614,  7,  (STATE_F, 173)),
 }
 
-# Player constants: (const, original fixed/degrees, kind, citation)
+# Cross-reference against the sibling Cat3D source, kept as corroboration
+# now that the real C4 source is authoritative. label -> (file, line, fixed)
+C3D_XREF = {
+    "bat":   ("C3_ACT1.C", 958, 2000),
+    "orc":   ("C3_ACT1.C", 460, 1536),
+    "troll": ("C3_ACT1.C", 374, 2500),
+    "demon": ("C3_ACT1.C", 545, 2048),
+}
+
+# Player constants: (const, original value, kind, citation, symbol)
+# kind "deg" values are degrees per 70Hz tic.
 PLAYER = [
-    ("MOVE",      5120, "speed", ("C4_PLAY.C", None), "PLAYERSPEED"),
-    ("TURN_WALK", 1,    "deg",   ("C4_PLAY.C", None), "1 deg per 70Hz tic"),
+    ("MOVE",      5120, "speed", ("C4_WIZ.C", 54),   "PLAYERSPEED"),
+    ("TURN_WALK", 1,    "deg",   ("C4_WIZ.C", 2581), "ob->angle -= tics"),
+    ("TURN_RUN",  2,    "deg",   ("C4_WIZ.C", 2584), "ob->angle -= (tics<<1) FAST turn"),
 ]
 
-MELEE_DAMAGE = 4        # every Abyss melee attack in the port
+# Citations proving the conversion rules themselves, re-read every run.
+RULE_CITATIONS = [
+    ("per-tic movement", SPEED_F, 2021, "ob->speed*tics"),
+    ("MAXBODY", "DEF.H", 156, 100),
+    ("FLASHTICS", "DEF.H", 116, 4),
+    ("i-frame duration", "C4_WIZ.C", 1672, "FLASHTICS<<2"),
+    ("easy hitpoints /4", SPEED_F, 2168, 4),
+    ("easy damage /2", SPEED_F, 2193, 2),
+]
+
+# bordertime = FLASHTICS<<2 = 16 tics @70Hz -> 8 @35Hz. Fixed, NOT scaled by
+# damage the way Catacomb 3-D does it -- a genuine difference between the two.
+IFRAME_TICS_35 = (4 << 2) / RATE
 
 results = []            # (status, label, detail)
 
@@ -138,6 +163,10 @@ def numbers_on(text):
 def zs(name):
     p = ZS / name
     return p.read_text(errors="replace") if p.is_file() else ""
+
+
+def all_zs_text():
+    return {p.name: p.read_text(errors="replace") for p in ZS.glob("*.zs")}
 
 
 def class_block(src, cls):
@@ -201,55 +230,68 @@ def chase_tics(block):
 
 
 # ------------------------------------------------------------------- checks
-def check_citations_present():
-    """State plainly which originals are available to verify against."""
-    missing = sorted({c[0] for _, _, _, c, *_ in
-                      [(k,) + v for k, v in MONSTERS.items()]
-                      if c[1] is None} |
-                     {c[0] for _, _, _, c, _ in PLAYER if c[1] is None})
-    for fname in missing:
-        present = (REF / fname).is_file()
-        unverified(f"source {fname}",
-                   "present but no line numbers recorded yet" if present else
-                   f"NOT in {REF} -- every value cited to it is unproven")
+def cite(label, base, fname, lineno, expected):
+    """Re-read a cited line and confirm it still says what we claim."""
+    text = ref_line(base, fname, lineno)
+    if text is None:
+        unverified(f"cite {label}", f"{fname}:{lineno} unreadable in {base}")
+        return False
+    ok = (expected in text if isinstance(expected, str)
+          else expected in numbers_on(text))
+    return check(ok, f"cite {label}",
+                 f"{fname}:{lineno} expects {expected} -> {text.strip()!r}")
+
+
+def check_rule_citations():
+    """The conversion rules themselves, proved from the source.
+
+    C4_ACT1.C:2021 ('speed = ob->speed*tics') is the important one: it shows
+    the original moves an object by speed EVERY tic, independent of its
+    animation state -- which is exactly why the port's per-frame A_Chase
+    cannot simply reuse the converted number.
+    """
+    for label, fname, lineno, expected in RULE_CITATIONS:
+        cite(label, REF, fname, lineno, expected)
 
 
 def check_xref_citations():
-    """Confirm the shared-creature cross-reference lines really say what we
-    claim, so the corroboration itself cannot rot."""
+    """Corroboration from the sibling Cat3D source for shared creatures."""
     if not REF_C3D.is_dir():
-        unverified("cross-reference", f"{REF_C3D} absent -- no corroboration available")
+        note("cross-reference", f"{REF_C3D} absent -- corroboration skipped")
         return
-    for key, (_, _, _, x) in MONSTERS.items():
-        if not x:
-            continue
-        label, fname, lineno, expected = x
+    for key, (fname, lineno, expected) in C3D_XREF.items():
         text = ref_line(REF_C3D, fname, lineno)
         if text is None:
-            unverified(f"xref {key}", f"{fname}:{lineno} unreadable")
+            note(f"xref {key}", f"{fname}:{lineno} unreadable")
             continue
-        check(expected in numbers_on(text), f"xref {key}",
-              f"Cat3D {fname}:{lineno} = {expected} -> {text.strip()!r}")
+        same = MONSTERS[key][1] == expected
+        check(expected in numbers_on(text) and same, f"xref {key}",
+              f"Cat3D {fname}:{lineno} = {expected}, Abyss = {MONSTERS[key][1]}"
+              + ("" if same else "  (retuned in Abyss -- C4 value wins)"))
 
 
 def check_monster_speeds():
-    """The one check that needs no original: the port against its own rule.
+    """Effective speed against the original's per-tic speed.
 
     monsters.zs states 'Speed = the C4 fixed speed / 512', i.e. Speed is
     declared in Doom units per TIC. But A_Chase moves the actor once per
-    FRAME, so the rate actually simulated is Speed / frame-duration. Where
-    the See frames last more than one tic those two disagree, and that is
-    provable from the port alone.
+    FRAME, so the rate actually simulated is Speed / frame-duration.
     """
     src = zs("monsters.zs")
     if not src:
         check(False, "monsters.zs", "not found")
         return
-    for key, (cls, fixed, cite, x) in MONSTERS.items():
+    for key, (cls, fixed, sline, hp, hline, melee, mcite) in MONSTERS.items():
         block = class_block(src, cls)
         if block is None:
             check(False, f"{key}: class", f"{cls} not found")
             continue
+
+        cite(f"{key}.speed", REF, SPEED_F, sline, fixed)
+        cite(f"{key}.hp", REF, SPEED_F, hline, hp)
+
+        check(prop_inherited(src, cls, "Health") == hp, f"{key}: hp",
+              f"expected {hp} ({SPEED_F}:{hline}, Warrior/full value)")
 
         declared = prop_inherited(src, cls, "Speed")
         tics = chase_tics(block)
@@ -265,20 +307,55 @@ def check_monster_speeds():
 
         effective = declared / tics
         pct = (effective - want) / want * 100
-        status = "" if cite[1] else "  [target unverified: C4 source absent]"
         check(abs(pct) < TOLERANCE_PCT, f"{key}: speed",
               f"Speed {declared:g} over {tics}-tic A_Chase frames = "
-              f"{effective:.2f} u/tic; port's own rule wants {want:.2f} "
-              f"({fixed}/512) [{pct:+.0f}%]{status}")
+              f"{effective:.2f} u/tic, original {fixed} -> {want:.2f} "
+              f"({SPEED_F}:{sline}) [{pct:+.0f}%]")
 
 
 def check_melee():
+    """Per-monster melee damage.
+
+    The original picks damage per obclass (C4_STATE.C:152-175); an earlier
+    version of this harness only checked that the port's values were
+    *uniform*, which passed -- uniformity is precisely the defect.
+    """
     src = zs("monsters.zs")
-    hits = re.findall(r"A_CustomMeleeAttack\s*\(\s*(\d+)", src)
-    odd = sorted({int(h) for h in hits} - {MELEE_DAMAGE})
-    check(not odd and bool(hits), "melee damage uniform",
-          f"{len(hits)} melee attacks, all {MELEE_DAMAGE} damage"
-          if not odd else f"unexpected damage values {odd}")
+    for key, (cls, _, _, _, _, melee, mcite) in MONSTERS.items():
+        if melee is None:
+            continue
+        cite(f"{key}.melee", REF, mcite[0], mcite[1], melee)
+        block = class_block(src, cls) or ""
+        m = re.search(r"A_CustomMeleeAttack\s*\(\s*(\d+)", block)
+        got = int(m.group(1)) if m else None
+        check(got == melee, f"{key}: melee damage",
+              f"got {got}, original {melee} ({mcite[0]}:{mcite[1]})")
+
+
+def check_iframes():
+    """After a hit the original blocks further damage for a fixed window."""
+    joined = "\n".join(all_zs_text().values())
+    has = re.search(r"bordertime|iframe|invuln|damagecool", joined, re.I)
+    check(bool(has), "post-hit i-frames",
+          f"original blocks damage for FLASHTICS<<2 = 16 tics @70Hz "
+          f"(= {IFRAME_TICS_35:g} @35Hz) after each hit "
+          f"(C4_WIZ.C:1672) -- no equivalent found in the port")
+
+
+def check_difficulty():
+    """Novice scales BOTH hitpoints and incoming damage in the original."""
+    joined = "\n".join(all_zs_text().values())
+    check(re.search(r"SpawnHealth\(\)\s*/\s*4|/\s*4", joined) is not None,
+          "novice: hitpoints /4",
+          f"EasyHitPoints returns NrmHitPts/4 ({SPEED_F}:2168) -- note the "
+          "original's own comment says 'half', the code says /4; port follows "
+          "the code")
+    check(re.search(r"EasyDoDamage|damage\s*/\s*2|DamageFactor", joined,
+                    re.I) is not None,
+          "novice: damage /2",
+          f"EasyDoDamage halves damage taken on Novice ({SPEED_F}:2193); "
+          "the port's own comment claims difficulty changes HP 'and nothing "
+          "else', so this looks unimplemented")
 
 
 def check_player():
@@ -286,7 +363,9 @@ def check_player():
     if not src:
         check(False, "player.zs", "not found")
         return
-    for const, orig, kind, cite, sym in PLAYER:
+    for const, orig, kind, c, sym in PLAYER:
+        cite(f"player {const}", REF, c[0], c[1],
+             orig if kind == "speed" else sym.split()[0])
         m = re.search(r"const\s+%s\s*=\s*([0-9.]+)" % const, src)
         if not m:
             check(False, f"player {const}", "const not found")
@@ -294,25 +373,42 @@ def check_player():
         actual = float(m.group(1))
         want = speed(orig) if kind == "speed" else orig * RATE
         pct = (actual - want) / want * 100 if want else 0
-        detail = (f"{actual:g} vs {want:g} ({sym} {orig}, "
-                  f"{cite[0]}:{cite[1] or '?'}) [{pct:+.1f}%]")
-        if abs(pct) >= TOLERANCE_PCT:
-            check(False, f"player {const}", detail)
-        elif cite[1] is None:
-            unverified(f"player {const}", detail + " -- matches the port's "
-                       "stated rule, but the cited source is absent")
-        else:
-            check(True, f"player {const}", detail)
+        check(abs(pct) < TOLERANCE_PCT, f"player {const}",
+              f"{actual:g} vs {want:g} ({sym}, {c[0]}:{c[1]}) [{pct:+.1f}%]")
+
+    check(prop_inherited(src, "AbyssPlayer", "Health") == 100
+          or "Health 100" in src, "player health",
+          "MAXBODY 100 (DEF.H:156)")
+
+
+def report_documented():
+    """Deviations checked against the source and deliberately accepted."""
+    note("accepted: single move speed",
+         "original defines RUNSPEED (8192<<1) at C4_WIZ.C:55 but never uses "
+         "it -- only PLAYERSPEED is applied, so the port having one move "
+         "speed for walking and running is faithful")
+    note("accepted: novice /4 not /2",
+         "EasyHitPoints' comment says 'cut in half' but the code returns "
+         f"NrmHitPts/4 ({SPEED_F}:2168); the port matches the code")
 
 
 def main():
     verbose = "-v" in sys.argv
 
-    check_citations_present()
+    if not REF.is_dir():
+        print(f"reference/CatacombAbyss not present at {REF} -- cannot verify "
+              "against the original. Place the Flat Rock Software GPL source "
+              "there first (it is gitignored, never redistributed).")
+        return 2
+
+    check_rule_citations()
     check_xref_citations()
     check_monster_speeds()
     check_melee()
+    check_iframes()
+    check_difficulty()
     check_player()
+    report_documented()
 
     fails = [r for r in results if r[0] == "FAIL"]
     unv = [r for r in results if r[0] == "UNVERIFIED"]
