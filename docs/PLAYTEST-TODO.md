@@ -158,3 +158,24 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
   software renderer + low-res chunky scaling + 4:3 pixel stretch + original FOV +
   low fps cap + no texture filtering + bordered view window. Mostly a CVar bundle;
   frame-rate authenticity is the only fuzzy part.
+
+## ⏳ Pending — retrofit fidelity fixes (2026-07-29)
+
+These changed how the game *plays*. All are verified against the original GPL source by
+`tools/fidelity_check.py` (86/88, 0 failures) but **none are hand-tested**. See
+`KNOWN_ISSUES.md`.
+
+- **Monster speed — the big one.** Every monster was moving at 17–33% of its intended pace
+  (Speed was being divided by the 3–6 tic `A_Chase` frame duration). They now move **3–6×
+  faster** than the build you played. Expect the Towne Cemetary to feel like a different
+  game. Confirm it is still *fun*, not just correct — this is the one item most likely to
+  need a deliberate, documented deviation from the original.
+- **Melee damage per creature** — was a flat 4 for everything; now demons and red demons hit
+  for **15**, zombies and trolls 8, wet man 7, skeleton 6, orc 4, spook 2. Demons are nearly
+  4× more dangerous than they were.
+- **Post-hit invulnerability** — new: 8 tics of immunity after each hit. Should make crowds
+  survivable now that damage is real; confirm it does not feel like hits are being dropped.
+- **Novice difficulty** — now halves incoming melee damage as well as scaling monster HP.
+  Worth one pass on Novice specifically.
+- **Player run turn** — unchanged, and confirmed correct (3°/tic). Listed only because it was
+  briefly mis-flagged as a bug; no action needed.
