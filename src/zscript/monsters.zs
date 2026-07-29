@@ -1,11 +1,18 @@
-// Catacomb Abyss monsters (C4_ACT1.C). First pass: the Towne Cemetary roster
-// (zombie, spook, bat). Faithful stats from the spawn functions -- Health = the
-// spawn hitpoints, Speed = the C4 fixed speed / 512 (PLAYERSPEED 5120 -> 10 u/tic
-// matches the player). Melee monsters do 4 contact damage (T_* TakeDamage(4)).
-// The AI uses GZDoom's chase/melee framework, a close match to the id "advance on
-// the player, strike when adjacent" behaviour. The rest of the roster (orc,
-// troll, demon, red demon, skeleton, wall skeleton, wet man, and the eye/mage
-// shooters + Grelminar boss) extends this base in later passes.
+// Catacomb Abyss monsters (C4_ACT1.C). Faithful stats from the spawn functions:
+// Health = the spawn hitpoints, Speed = the C4 fixed speed / 512 (PLAYERSPEED
+// 5120 -> 10 u/tic matches the player). Melee damage is per creature, from the
+// ShootPlayer switch (C4_STATE.C:152-175) -- NOT a flat 4; see A_AbyssMelee.
+//
+// Speed is in units per TIC, which requires A_Chase to be called every tic:
+// the original's think functions run each tic and move the object by
+// speed*tics (C4_ACT1.C:2021), whereas A_Chase moves once per FRAME. So each
+// See state lists its sprite letters repeated N times at 1 tic rather than
+// once at N tics -- identical animation timing, per-tic movement. Collapsing
+// those back into multi-tic frames would silently divide every monster's
+// speed by the frame duration. tools/fidelity_check.py checks exactly this.
+//
+// The AI uses GZDoom's chase/melee framework, a close match to the id "advance
+// on the player, strike when adjacent" behaviour.
 
 class AbyssMonster : Actor
 {
@@ -92,7 +99,7 @@ class AbyssMonster : Actor
 // them -- the C4 zombie_modes wait_for_dark -> wait_to_rise -> active.
 class AbyssZombie : AbyssMonster
 {
-    Default { Health 5; Speed 4.9; Radius 20; Height 52; }
+    Default { Health 5; Speed 4.88281; Radius 20; Height 52; }
     int riseDelay;
     override void PostBeginPlay()
     {
@@ -140,7 +147,7 @@ class AbyssZombie : AbyssMonster
         }
         goto See;
     See:
-        ZOMB EFG 6 A_Chase;
+        ZOMB EEEEEEFFFFFFGGGGGG 1 A_Chase;
         loop;
     Melee:
         ZOMB I 8 A_FaceTarget;
@@ -163,7 +170,7 @@ class AbyssSpook : AbyssMonster
 {
     Default
     {
-        Health 5; Speed 3.7; Radius 18; Height 52;
+        Health 5; Speed 3.71094; Radius 18; Height 52;
         RenderStyle "Translucent";
         Alpha 0.75;
     }
@@ -173,7 +180,7 @@ class AbyssSpook : AbyssMonster
         SPOK A 10 A_Look;
         loop;
     See:
-        SPOK ABCD 6 A_Chase;
+        SPOK AAAAAABBBBBBCCCCCCDDDDDD 1 A_Chase;
         loop;
     Melee:
         SPOK E 8 A_FaceTarget;
@@ -195,7 +202,7 @@ class AbyssBat : AbyssMonster
 {
     Default
     {
-        Health 1; Speed 3.9; Radius 16; Height 20;
+        Health 1; Speed 3.90625; Radius 16; Height 20;
         +NOGRAVITY                  // flies; no +FLOAT (that dragged it to the floor)
         PainChance 256;
     }
@@ -211,7 +218,7 @@ class AbyssBat : AbyssMonster
         BAT0 AB 5 A_Look;
         loop;
     See:
-        BAT0 ABCD 3 A_Chase;
+        BAT0 AAABBBCCCDDD 1 A_Chase;
         loop;
     Melee:
         BAT0 A 4 A_CustomMeleeAttack(4, "", "abyss/monstermiss");
@@ -227,11 +234,11 @@ class AbyssBat : AbyssMonster
 // orc: HP 6, speed 1536 (->3.0). Walk A-D, attack E-F, ouch G, die H-J.
 class AbyssOrc : AbyssMonster
 {
-    Default { Health 6; Speed 3.0; Radius 20; Height 52; }
+    Default { Health 6; Speed 3; Radius 20; Height 52; }
     States
     {
     Spawn:    ORC0 A 10 A_Look; loop;
-    See:      ORC0 ABCD 5 A_Chase; loop;
+    See:      ORC0 AAAAABBBBBCCCCCDDDDD 1 A_Chase; loop;
     Melee:    ORC0 E 8 A_FaceTarget; ORC0 F 8 A_AbyssMelee(4); goto See;
     Pain:     ORC0 G 5 A_Pain; goto See;
     Death:    ORC0 H 7; ORC0 I 7 A_Scream; ORC0 J 7 A_NoBlocking; ORC0 J -1; stop;
@@ -241,11 +248,11 @@ class AbyssOrc : AbyssMonster
 // troll: HP 14, speed 2500 (->4.9). Walk A-D, ouch E, attack F-H, die I-K.
 class AbyssTroll : AbyssMonster
 {
-    Default { Health 14; Speed 4.9; Radius 24; Height 56; }
+    Default { Health 14; Speed 4.88281; Radius 24; Height 56; }
     States
     {
     Spawn:    TRLL A 10 A_Look; loop;
-    See:      TRLL ABCD 5 A_Chase; loop;
+    See:      TRLL AAAAABBBBBCCCCCDDDDD 1 A_Chase; loop;
     Melee:    TRLL F 6 A_FaceTarget; TRLL G 6 A_AbyssMelee(8); TRLL H 6; goto See;   // C4_STATE.C:159
     Pain:     TRLL E 5 A_Pain; goto See;
     Death:    TRLL I 8; TRLL J 8 A_Scream; TRLL K 8 A_NoBlocking; TRLL K -1; stop;
@@ -255,11 +262,11 @@ class AbyssTroll : AbyssMonster
 // skeleton: HP 12, speed 2036 (->4.0). Walk A-D, attack E-G, ouch H, die I-J.
 class AbyssSkeleton : AbyssMonster
 {
-    Default { Health 12; Speed 4.0; Radius 20; Height 54; }
+    Default { Health 12; Speed 3.97656; Radius 20; Height 54; }
     States
     {
     Spawn:    SKEL A 10 A_Look; loop;
-    See:      SKEL ABCD 5 A_Chase; loop;
+    See:      SKEL AAAAABBBBBCCCCCDDDDD 1 A_Chase; loop;
     Melee:    SKEL E 6 A_FaceTarget; SKEL F 6 A_AbyssMelee(6); SKEL G 6; goto See;   // C4_STATE.C:169
     Pain:     SKEL H 5 A_Pain; goto See;
     Death:    SKEL I 8 A_Scream; SKEL J 8 A_NoBlocking; SKEL J -1; stop;
@@ -269,11 +276,11 @@ class AbyssSkeleton : AbyssMonster
 // demon: HP 50, speed 2048 (->4.0). Walk A-D, attack E-G, ouch H, die I-K.
 class AbyssDemon : AbyssMonster
 {
-    Default { Health 50; Speed 4.0; Radius 24; Height 56; PainChance 24; }
+    Default { Health 50; Speed 4; Radius 24; Height 56; PainChance 24; }
     States
     {
     Spawn:    DEMN A 10 A_Look; loop;
-    See:      DEMN ABCD 4 A_Chase; loop;
+    See:      DEMN AAAABBBBCCCCDDDD 1 A_Chase; loop;
     Melee:    DEMN E 6 A_FaceTarget; DEMN F 6 A_AbyssMelee(15); DEMN G 6; goto See;   // C4_STATE.C:163
     Pain:     DEMN H 4 A_Pain; goto See;
     Death:    DEMN I 8; DEMN J 8 A_Scream; DEMN K 8 A_NoBlocking; DEMN K -1; stop;
@@ -283,11 +290,11 @@ class AbyssDemon : AbyssMonster
 // red demon: HP 50, speed 2048 (->4.0). Walk A-D, attack E-G, ouch H, die I-K.
 class AbyssRedDemon : AbyssMonster
 {
-    Default { Health 50; Speed 4.0; Radius 24; Height 56; PainChance 24; }
+    Default { Health 50; Speed 4; Radius 24; Height 56; PainChance 24; }
     States
     {
     Spawn:    RDMN A 10 A_Look; loop;
-    See:      RDMN ABCD 4 A_Chase; loop;
+    See:      RDMN AAAABBBBCCCCDDDD 1 A_Chase; loop;
     Melee:    RDMN E 6 A_FaceTarget; RDMN F 6 A_AbyssMelee(15); RDMN G 6; goto See;   // C4_STATE.C:163
     Pain:     RDMN H 4 A_Pain; goto See;
     Death:    RDMN I 8; RDMN J 8 A_Scream; RDMN K 8 A_NoBlocking; RDMN K -1; stop;
@@ -302,7 +309,7 @@ class AbyssEye : AbyssMonster
 {
     Default
     {
-        Health 14; Speed 2.3; Radius 18; Height 32;
+        Health 14; Speed 2.34375; Radius 18; Height 32;
         +NOGRAVITY                  // flies; no +FLOAT (that pinned it to the floor)
         PainChance 100;
     }
@@ -315,7 +322,7 @@ class AbyssEye : AbyssMonster
     States
     {
     Spawn:    EYE0 A 10 A_Look; loop;
-    See:      EYE0 ABC 6 A_Chase; loop;
+    See:      EYE0 AAAAAABBBBBBCCCCCC 1 A_Chase; loop;
     Missile:  EYE0 A 8 A_FaceTarget; EYE0 A 8 A_SpawnProjectile("AbyssEyeShot", 8); goto See;
     Pain:     EYE0 D 4 A_Pain; EYE0 E 4; goto See;
     Death:    EYE0 F 8; EYE0 G 8 A_Scream; EYE0 H 8 A_NoBlocking; EYE0 H -1; stop;
@@ -326,11 +333,11 @@ class AbyssEye : AbyssMonster
 // attack D, die E-F.
 class AbyssMage : AbyssMonster
 {
-    Default { Health 5; Speed 6.0; Radius 18; Height 54; }
+    Default { Health 5; Speed 6; Radius 18; Height 54; }
     States
     {
     Spawn:    MAGE A 10 A_Look; loop;
-    See:      MAGE AB 6 A_Chase; loop;
+    See:      MAGE AAAAAABBBBBB 1 A_Chase; loop;
     Missile:  MAGE D 10 A_FaceTarget; MAGE D 12 A_SpawnProjectile("AbyssMageShot", 40); goto See;
     Pain:     MAGE C 8 A_Pain; goto See;
     Death:    MAGE E 10; MAGE F 10 A_NoBlocking; MAGE F -1; stop;
@@ -343,14 +350,14 @@ class AbyssGrelminar : AbyssMonster
 {
     Default
     {
-        Health 100; Speed 4.0; Radius 28; Height 64;
+        Health 100; Speed 4; Radius 28; Height 64;
         PainChance 8;
         +BOSS
     }
     States
     {
     Spawn:    GREL A 10 A_Look; loop;
-    See:      GREL AB 6 A_Chase; loop;
+    See:      GREL AAAAAABBBBBB 1 A_Chase; loop;
     Missile:  GREL C 12 A_FaceTarget; GREL C 14 A_SpawnProjectile("AbyssGrelShot", 44); goto See;
     Death:    GREL D 10 A_StartSound("abyss/grelmdead", CHAN_VOICE); GREL E 10; GREL F 10; GREL G 10 A_NoBlocking;
               GREL H 10; GREL I 10; GREL I -1; stop;
@@ -368,7 +375,7 @@ class AbyssWetMan : AbyssMonster
 {
     int walkTimer;
 
-    Default { Health 18; Speed 2.0; Radius 20; Height 52; PainChance 64; }
+    Default { Health 18; Speed 1.95312; Radius 20; Height 52; PainChance 64; }
 
     override void PostBeginPlay()
     {
@@ -410,7 +417,7 @@ class AbyssWetMan : AbyssMonster
         }
         goto See;
     See:
-        WETM FGHI 6 A_Chase;
+        WETM FFFFFFGGGGGGHHHHHHIIIIII 1 A_Chase;
         loop;
     Melee:
         WETM J 5 A_FaceTarget;
