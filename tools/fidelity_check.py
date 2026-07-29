@@ -386,6 +386,76 @@ def check_player():
           "MAXBODY 100 (DEF.H:156)")
 
 
+
+# Every object the original can spawn must exist here. This is the check the
+# harness lacked: it compared values that existed on both sides and so reported
+# 86/88 while SpawnWarp -- the warp gates and pits -- had never been ported at
+# all, leaving SubVault 1 with no exit (audit 2026-07-29, C1). A missing object
+# class is invisible to a value comparison, so it needs its own check.
+#
+# Each original Spawn* entry point maps to how the port satisfies it: a ZScript
+# class, or an explanation of what covers it instead. "None" is not allowed --
+# an unclassified entry fails, which is what makes the check able to fail.
+SPAWN_COVERAGE = {
+    "SpawnPlayer":        ("player start", "convert_udmf emits DoomEd 1"),
+    "SpawnBonus":         ("items", "AbyssBolt/Nuke/Potion/Key/Gem/Scroll/Chest"),
+    "SpawnWarp":          ("AbyssWarpGate", None),
+    "SpawnTombstone":     ("AbyssTomb1", None),
+    "SpawnZombie":        ("AbyssZombie", None),
+    "SpawnSpook":         ("AbyssSpook", None),
+    "SpawnBat":           ("AbyssBat", None),
+    "SpawnOrc":           ("AbyssOrc", None),
+    "SpawnTroll":         ("AbyssTroll", None),
+    "SpawnSkeleton":      ("AbyssSkeleton", None),
+    "SpawnWallSkeleton":  ("AbyssWallSkeleton", None),
+    "SpawnDemon":         ("AbyssDemon", None),
+    "SpawnRedDemon":      ("AbyssRedDemon", None),
+    "SpawnMage":          ("AbyssMage", None),
+    "SpawnEye":           ("AbyssEye", None),
+    "SpawnWetMan":        ("AbyssWetMan", None),
+    "SpawnGrelminar":     ("AbyssGrelminar", None),
+    "SpawnFTime":         ("AbyssFreezeTime", None),
+    "SpawnPShot":         ("AbyssPShot", None),
+    "SpawnBigPShot":      ("AbyssBigShot", None),
+    "SpawnExplosion":     ("AbyssItemBoom", None),
+    "SpawnBigExplosion":  ("AbyssItemBoom", "the item-destruction burst"),
+}
+
+
+def check_spawn_coverage():
+    """Every Spawn* in the original C must be accounted for by a port class."""
+    src = ""
+    for f in sorted(REF.glob("C4_*.C")):
+        src += f.read_text(encoding="utf-8", errors="replace")
+    if not src:
+        unverified("spawn coverage", "no C4_*.C in reference/")
+        return
+    found = sorted(set(re.findall(r"^void (Spawn\w+)\s*\(", src, re.M)))
+    if not found:
+        unverified("spawn coverage", "no Spawn* functions parsed")
+        return
+    allzs = "".join(all_zs_text().values())   # dict of file -> text
+    for fn in found:
+        entry = SPAWN_COVERAGE.get(fn)
+        if entry is None:
+            check(False, f"spawn {fn}",
+                  "exists in the original and is UNCLASSIFIED here -- add it to "
+                  "SPAWN_COVERAGE with the class that covers it, or port it")
+            continue
+        cls, why = entry
+        if why:
+            note(f"spawn {fn}", f"covered by {cls} ({why})")
+        else:
+            check(f"class {cls}" in allzs, f"spawn {fn}",
+                  f"needs class {cls}" if f"class {cls}" not in allzs
+                  else f"-> {cls}")
+    # anything listed here that the original does not actually have is stale
+    for fn in SPAWN_COVERAGE:
+        if fn not in found:
+            check(False, f"spawn {fn}",
+                  "listed in SPAWN_COVERAGE but absent from the original source")
+
+
 def report_documented():
     """Deviations checked against the source and deliberately accepted."""
     note("accepted: single move speed",
@@ -413,6 +483,7 @@ def main():
     check_iframes()
     check_difficulty()
     check_player()
+    check_spawn_coverage()
     report_documented()
 
     fails = [r for r in results if r[0] == "FAIL"]
