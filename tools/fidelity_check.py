@@ -110,7 +110,10 @@ C3D_XREF = {
 PLAYER = [
     ("MOVE",      5120, "speed", ("C4_WIZ.C", 54),   "PLAYERSPEED"),
     ("TURN_WALK", 1,    "deg",   ("C4_WIZ.C", 2581), "ob->angle -= tics"),
-    ("TURN_RUN",  2,    "deg",   ("C4_WIZ.C", 2584), "ob->angle -= (tics<<1) FAST turn"),
+    # Running turn is CUMULATIVE: the base 'ob->angle -= tics' at :2581 always
+    # applies, and :2584 subtracts (tics<<1) ON TOP of it -- so 3 deg/tic, not
+    # 2. Reading :2584 alone says 2 and wrongly indicts a correct port.
+    ("TURN_RUN",  3,    "deg",   ("C4_WIZ.C", 2584), "tics + (tics<<1) FAST turn"),
 ]
 
 # Citations proving the conversion rules themselves, re-read every run.
@@ -326,7 +329,9 @@ def check_melee():
             continue
         cite(f"{key}.melee", REF, mcite[0], mcite[1], melee)
         block = class_block(src, cls) or ""
-        m = re.search(r"A_CustomMeleeAttack\s*\(\s*(\d+)", block)
+        # A_AbyssMelee wraps A_CustomMeleeAttack with the Novice halving; the
+        # bat bypasses it (its damage is not scaled in the original).
+        m = re.search(r"A_(?:CustomMeleeAttack|AbyssMelee)\s*\(\s*(\d+)", block)
         got = int(m.group(1)) if m else None
         check(got == melee, f"{key}: melee damage",
               f"got {got}, original {melee} ({mcite[0]}:{mcite[1]})")

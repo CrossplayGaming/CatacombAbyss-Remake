@@ -31,11 +31,13 @@ class AbyssMonster : Actor
     // states (T_Orc/T_Bat...) and home in on the player, rather than waiting for
     // line of sight. So if awake and idle, lock onto the player and give chase.
     // Dormant foes (zombies underground) skip this until they emerge.
-    // Difficulty scales monster HP and nothing else (C4_ACT1.C EasyHitPoints:
-    // Novice/EASYMODEON returns NrmHitPts/4, Warrior returns it whole). Applied
-    // explicitly here -- keyed off the skill's ACSReturn (0 = Novice) -- rather
-    // than the engine's MonsterHealth multiplier, so the rule is visible and
-    // certain. Health properties below are the Warrior (full) values.
+    // Novice scales monster HP (C4_ACT1.C EasyHitPoints: EASYMODEON returns
+    // NrmHitPts/4, Warrior returns it whole -- note the function's own comment
+    // says "half" but the code says /4, and the code wins). Applied explicitly
+    // here, keyed off the skill's ACSReturn (0 = Novice), rather than the
+    // engine's MonsterHealth multiplier, so the rule is visible and certain.
+    // Health properties below are the Warrior (full) values.
+    // Novice ALSO halves melee damage dealt -- see A_AbyssMelee below.
     override void PostBeginPlay()
     {
         Super.PostBeginPlay();
@@ -65,6 +67,23 @@ class AbyssMonster : Actor
         // the shots. Pin them back to their hover height.
         if (hoverZ > 0 && health > 0 && pos.z != floorz + hoverZ)
             SetZ(floorz + hoverZ);
+    }
+
+    // Melee that honours the original's Novice scaling. The C4 ShootPlayer
+    // switch picks damage per creature and passes it through EasyDoDamage
+    // (C4_STATE.C:177), which halves it on Novice (C4_ACT1.C:2190-2196).
+    //
+    // Scope matters: EasyDoDamage wraps ONLY that switch. The bat's contact
+    // damage (C4_ACT1.C:1922) and every projectile (:2056, :2060, :2064) call
+    // TakeDamage directly and are NOT scaled -- so this must not be applied
+    // player-side to all incoming damage, and the bat keeps a plain attack.
+    //
+    // Integer division truncates exactly as the C does (spook 2 -> 1).
+    action void A_AbyssMelee(int points)
+    {
+        if (G_SkillPropertyInt(SKILLP_ACSReturn) == 0)      // Novice
+            points = points / 2;
+        A_CustomMeleeAttack(points, "", "abyss/monstermiss");
     }
 }
 
@@ -125,7 +144,7 @@ class AbyssZombie : AbyssMonster
         loop;
     Melee:
         ZOMB I 8 A_FaceTarget;
-        ZOMB I 8 A_CustomMeleeAttack(8, "", "abyss/monstermiss");   // C4_STATE.C:159
+        ZOMB I 8 A_AbyssMelee(8);   // C4_STATE.C:159
         goto See;
     Pain:
         ZOMB H 5 A_Pain;
@@ -158,7 +177,7 @@ class AbyssSpook : AbyssMonster
         loop;
     Melee:
         SPOK E 8 A_FaceTarget;
-        SPOK E 8 A_CustomMeleeAttack(2, "", "abyss/monstermiss");   // C4_STATE.C:166
+        SPOK E 8 A_AbyssMelee(2);   // C4_STATE.C:166
         goto See;
     Pain:
         SPOK F 5 A_Pain;
@@ -213,7 +232,7 @@ class AbyssOrc : AbyssMonster
     {
     Spawn:    ORC0 A 10 A_Look; loop;
     See:      ORC0 ABCD 5 A_Chase; loop;
-    Melee:    ORC0 E 8 A_FaceTarget; ORC0 F 8 A_CustomMeleeAttack(4, "", "abyss/monstermiss"); goto See;
+    Melee:    ORC0 E 8 A_FaceTarget; ORC0 F 8 A_AbyssMelee(4); goto See;
     Pain:     ORC0 G 5 A_Pain; goto See;
     Death:    ORC0 H 7; ORC0 I 7 A_Scream; ORC0 J 7 A_NoBlocking; ORC0 J -1; stop;
     }
@@ -227,7 +246,7 @@ class AbyssTroll : AbyssMonster
     {
     Spawn:    TRLL A 10 A_Look; loop;
     See:      TRLL ABCD 5 A_Chase; loop;
-    Melee:    TRLL F 6 A_FaceTarget; TRLL G 6 A_CustomMeleeAttack(8, "", "abyss/monstermiss"); TRLL H 6; goto See;   // C4_STATE.C:159
+    Melee:    TRLL F 6 A_FaceTarget; TRLL G 6 A_AbyssMelee(8); TRLL H 6; goto See;   // C4_STATE.C:159
     Pain:     TRLL E 5 A_Pain; goto See;
     Death:    TRLL I 8; TRLL J 8 A_Scream; TRLL K 8 A_NoBlocking; TRLL K -1; stop;
     }
@@ -241,7 +260,7 @@ class AbyssSkeleton : AbyssMonster
     {
     Spawn:    SKEL A 10 A_Look; loop;
     See:      SKEL ABCD 5 A_Chase; loop;
-    Melee:    SKEL E 6 A_FaceTarget; SKEL F 6 A_CustomMeleeAttack(6, "", "abyss/monstermiss"); SKEL G 6; goto See;   // C4_STATE.C:169
+    Melee:    SKEL E 6 A_FaceTarget; SKEL F 6 A_AbyssMelee(6); SKEL G 6; goto See;   // C4_STATE.C:169
     Pain:     SKEL H 5 A_Pain; goto See;
     Death:    SKEL I 8 A_Scream; SKEL J 8 A_NoBlocking; SKEL J -1; stop;
     }
@@ -255,7 +274,7 @@ class AbyssDemon : AbyssMonster
     {
     Spawn:    DEMN A 10 A_Look; loop;
     See:      DEMN ABCD 4 A_Chase; loop;
-    Melee:    DEMN E 6 A_FaceTarget; DEMN F 6 A_CustomMeleeAttack(15, "", "abyss/monstermiss"); DEMN G 6; goto See;   // C4_STATE.C:163
+    Melee:    DEMN E 6 A_FaceTarget; DEMN F 6 A_AbyssMelee(15); DEMN G 6; goto See;   // C4_STATE.C:163
     Pain:     DEMN H 4 A_Pain; goto See;
     Death:    DEMN I 8; DEMN J 8 A_Scream; DEMN K 8 A_NoBlocking; DEMN K -1; stop;
     }
@@ -269,7 +288,7 @@ class AbyssRedDemon : AbyssMonster
     {
     Spawn:    RDMN A 10 A_Look; loop;
     See:      RDMN ABCD 4 A_Chase; loop;
-    Melee:    RDMN E 6 A_FaceTarget; RDMN F 6 A_CustomMeleeAttack(15, "", "abyss/monstermiss"); RDMN G 6; goto See;   // C4_STATE.C:163
+    Melee:    RDMN E 6 A_FaceTarget; RDMN F 6 A_AbyssMelee(15); RDMN G 6; goto See;   // C4_STATE.C:163
     Pain:     RDMN H 4 A_Pain; goto See;
     Death:    RDMN I 8; RDMN J 8 A_Scream; RDMN K 8 A_NoBlocking; RDMN K -1; stop;
     }
@@ -396,7 +415,7 @@ class AbyssWetMan : AbyssMonster
     Melee:
         WETM J 5 A_FaceTarget;
         WETM K 5;
-        WETM L 5 A_CustomMeleeAttack(7, "", "abyss/monstermiss");   // C4_STATE.C:173
+        WETM L 5 A_AbyssMelee(7);   // C4_STATE.C:173
         goto See;
     Pain:
         WETM M 5 A_Pain;
