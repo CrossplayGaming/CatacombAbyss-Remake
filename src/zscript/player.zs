@@ -37,9 +37,35 @@ class AbyssPlayer : PlayerPawn
     // Doom's full 1.0). ViewBob is a live field.
     const HEADBOB_ON = 0.5;
     bool prevUse;
+
+    // Post-hit invulnerability (C4_WIZ.C TakeDamage, :1663-1672). The original
+    // sets bordertime = FLASHTICS<<2 = 16 tics @70Hz on every hit and ignores
+    // ALL further damage while that red border flash is up:
+    //     if (!gamestate.body || (bordertime && bcolor==FLASHCOLOR) || godmode)
+    //         return;
+    // Every damage source funnels through TakeDamage -- melee, projectiles and
+    // the bat's contact bite alike -- so unlike the Novice damage scaling this
+    // one is correctly blanket. Note it is a FIXED window here; Catacomb 3-D
+    // scales its equivalent by damage, so do not copy this between the two.
+    const IFRAME_TICS = 8;            // 16 @70Hz -> 8 @35Hz
+    int damageCooldown;
+
+    override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod,
+                            int flags, double angle)
+    {
+        if (damageCooldown > 0 && health > 0)
+            return 0;
+        int taken = Super.DamageMobj(inflictor, source, damage, mod, flags, angle);
+        if (taken > 0)
+            damageCooldown = IFRAME_TICS;
+        return taken;
+    }
+
     override void Tick()
     {
         Super.Tick();
+        if (damageCooldown > 0)
+            damageCooldown--;
         if (player)
         {
             let cv = CVar.GetCVar("abyss_headbob", player);
