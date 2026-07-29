@@ -7,3 +7,15 @@ dimamount 0.9       // menu backdrop dim: near-opaque dark. The engine's default
 dimcolor "10 14 14" // translucent dim renders magenta through the EGA PLAYPAL;
                     // this neutralises it on every built-in menu (teal-black).
 freelook 0          // flat raycaster: the mouse turns, never pitches
+
+// --- Interruption behaviour (portfolio baseline decision 2) ---------
+// Set explicitly rather than inherited: these govern what happens when the
+// player alt-tabs away, and an engine default that is merely *assumed* is
+// not a guarantee -- it can change between engine builds without notice.
+i_pauseinbackground true    // lose focus -> pause the game
+i_soundinbackground false   // lose focus -> silence audio
+// Enable the gamepad subsystem so a pad drives the menus natively.
+// NOTE: per-button binds are NOT set here -- see KNOWN_ISSUES.md; the
+// engine silently ignores unrecognised key names, so binds cannot be
+// verified without a controller attached.
+use_joystick true
