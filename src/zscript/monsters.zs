@@ -396,8 +396,12 @@ class AbyssWetMan : AbyssMonster
     States
     {
     Spawn:                              // bubbles drifting toward the player
-        WETM A 7 A_Chase(null, null);
-        WETM B 8
+        // Per-tic A_Chase, like every other chase state: the original's think
+        // runs every tic, but A_Chase moves once per FRAME, so 7/8-tic frames
+        // divided the drift rate. Sprite letters repeated at 1 tic keep the
+        // bubble animation timing identical (7 then 8 tics).
+        WETM AAAAAAA 1 A_Chase(null, null);
+        WETM BBBBBBBB 1
         {
             A_Chase(null, null);
             if (target && Distance2D(target) < 96)

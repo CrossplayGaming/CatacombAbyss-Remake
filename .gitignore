@@ -11,11 +11,14 @@ dist/
 src/maps/*.wad
 src/maps/*.udmf
 
-# Engine + GPL reference source (large / external, re-fetchable; gitignored
-# like the Cat3D repo — engine ships separately, reference is pulled from the
-# Flat Rock Software GPL release)
+# Engine ships separately (large, external).
 engine/
-reference/
+# reference/ IS tracked: it holds the Flat Rock Software GPL source release
+# (GPLv2, ~1 MB, COPYING included). tools/ needs its .OBJ headers to decode game
+# data at build time, and tools/fidelity_check.py cites line numbers in its .C
+# files -- a fresh clone could do neither without it. The builder kit already
+# ships the OBJ subset publicly, so this redistributes nothing new, and no
+# original game data is involved.
 
 # Python / tooling
 __pycache__/

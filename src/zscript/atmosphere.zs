@@ -61,6 +61,24 @@ class AbyssSky : EventHandler
         if (p && p.CountInv("AbyssNightToken") > 0)
             wasNight = true;
 
+        // WorldLoaded fires again when a savegame is loaded, so the fresh-level
+        // sunset must not be re-run over a restored game. The night token is only
+        // granted when the fade COMPLETES, so a save taken mid-sunset carries no
+        // token -- without this check that load snapped the sky back to full
+        // daylight and replayed the whole sequence. Settle a restored game to
+        // night instead (and record it, so a later reload agrees).
+        if (e.IsSaveGame)
+        {
+            isNight = true;
+            fading = false;
+            if (!wasNight)
+            {
+                if (p) p.GiveInventory("AbyssNightToken", 1);
+                if (ln == 1) SetSky(0);      // finish the sunset we interrupted
+            }
+            return;
+        }
+
         if (ln == 1 && !wasNight)
         {
             isNight = false;
