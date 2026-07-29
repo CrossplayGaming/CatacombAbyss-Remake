@@ -18,7 +18,6 @@ non-zero pixels only). Wall/UI pics are opaque. Outputs live under build/
 import shutil
 import struct
 import zlib
-from pathlib import Path
 
 from c3d_common import (ROOT, EGA, PIC_NAMES, STARTPICS, STARTTILE8,
                         open_egagraph, decode_planar)

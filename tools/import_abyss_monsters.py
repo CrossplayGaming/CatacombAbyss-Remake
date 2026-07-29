@@ -6,7 +6,6 @@ for the ZScript actor Spawn states. Ground monsters anchor bottom-centre; the ba
 flies, so it anchors centre. This first pass covers the Towne Cemetary roster
 (zombie, spook, bat); the rest of the roster slots in by extending SPRITE_MAP.
 """
-import struct
 import sys
 from pathlib import Path
 

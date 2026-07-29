@@ -113,7 +113,8 @@ def lzhuf_expand(data, expanded_len):
             while f < freq[k]:
                 k -= 1
             k += 1
-            ln = j - k
+            # (LZHUF.C keeps a length here for its memmove; Python's slice
+            # assignment carries it implicitly, so the variable is dropped.)
             freq[k + 1:j + 1] = freq[k:j]
             freq[k] = f
             son[k + 1:j + 1] = son[k:j]

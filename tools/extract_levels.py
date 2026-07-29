@@ -16,7 +16,6 @@ Outputs live under build/ (gitignored). Nothing here is committed.
 """
 import json
 import struct
-from pathlib import Path
 
 from c3d_common import (ROOT, GAMEDATA, load_maphead, carmack_expand,
                         rlew_expand, wall_meaning, info_meaning)

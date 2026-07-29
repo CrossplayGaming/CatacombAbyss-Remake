@@ -4,9 +4,8 @@ using headers lifted from the GPL source OBJ files. Writes a few PNGs and an
 ASCII map dump for eyeball verification. Nothing here is committed."""
 import struct
 import zlib
-from pathlib import Path
 
-from c3d_common import (ROOT, GAMEDATA, EGA, NUMMAPS, STARTPICS, STARTTILE16,
+from c3d_common import (ROOT, GAMEDATA, EGA, STARTPICS, STARTTILE16,
                         load_egahead, load_huffdict, load_maphead,
                         huff_expand, carmack_expand, rlew_expand)
 

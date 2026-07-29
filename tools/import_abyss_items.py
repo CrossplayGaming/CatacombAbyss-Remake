@@ -15,7 +15,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from import_abyss_hud import egagraph, decode
-from PIL import Image
 
 ROOT = Path(__file__).parent.parent
 OUT = ROOT / "build" / "assets" / "sprites"

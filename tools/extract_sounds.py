@@ -18,7 +18,6 @@ build/ (gitignored). Nothing here is committed.
 """
 import struct
 import wave
-from pathlib import Path
 
 from c3d_common import (ROOT, open_audio, SOUND_NAMES,
                         STARTPCSOUNDS, STARTADLIBSOUNDS, STARTDIGISOUNDS,
@@ -36,7 +35,6 @@ def synth_pc(data):
     samples = bytearray()
     spb = SAMPLE_RATE // PC_RATE
     phase = 0.0
-    import math
     for b in data:
         if b == 0:
             samples += b"\x00\x00" * spb

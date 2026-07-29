@@ -235,6 +235,7 @@ def omf_extract(path):
     """
     d = path.read_bytes()
     seg = bytearray()
+    first_seg = None          # every LEDATA record must belong to this segment
     i = 0
     while i < len(d):
         rectype = d[i]
@@ -243,6 +244,16 @@ def omf_extract(path):
         content = body[:-1]
         if rectype in (0xA0, 0xA1):               # LEDATA (16-/32-bit)
             seg_idx = content[0]                  # segment index (1 byte here)
+            if first_seg is not None and seg_idx != first_seg:
+                data_problem(
+                    "multi-segment OBJ",
+                    f"{path.name} has records for segment {seg_idx} as well as "
+                    f"{first_seg}",
+                    "this reader flattens every record into one buffer keyed only "
+                    "by offset, so two segments would silently overwrite each "
+                    "other -- the file needs per-segment handling")
+            if first_seg is None:
+                first_seg = seg_idx
             if rectype == 0xA0:
                 (offset,) = struct.unpack_from("<H", content, 1)
                 data = content[3:]

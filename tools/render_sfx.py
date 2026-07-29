@@ -14,7 +14,6 @@ pyopl (`pip install pyopl`) and PIL-free — pure stdlib otherwise.
 import math
 import struct
 import wave
-from pathlib import Path
 
 import pyopl
 
