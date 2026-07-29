@@ -35,8 +35,46 @@ class AbyssRKey2 : CustomInventory
     }
 }
 
+
+// ---- destructible pickups (C4_STATE.C:554-573) ----------------------------
+// A shot that strikes a POTION, CHEST, NUKE or BOLT destroys it: big explosion,
+// screen flash, "Item destroyed", item gone. Keys, gems, scrolls and the freeze
+// bonus are absent from that switch and cannot be destroyed. Being shootable is
+// what makes the player careful firing near loot -- without it the game is
+// quietly easier than the original.
+class AbyssDestructible : Inventory
+{
+    Default
+    {
+        +SHOOTABLE
+        +NOBLOOD
+        +DONTTHRUST
+        Health 1;
+        Radius 12;
+        Height 24;
+    }
+    override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod,
+                            int flags, double angle)
+    {
+        // any hit destroys it; the original does not track item health
+        A_StartSound("abyss/boom", CHAN_AUTO);
+        Spawn("AbyssItemBoom", (pos.x, pos.y, pos.z + 12), ALLOW_REPLACE);
+        if (source && source.player)
+            source.A_Print("Item destroyed");
+        Destroy();
+        return 0;
+    }
+}
+
+// the destruction burst (SpawnBigExplosion -> s_pshot_exp1)
+class AbyssItemBoom : Actor
+{
+    Default { +NOBLOCKMAP +NOGRAVITY +NOCLIP +DONTSPLASH; RenderStyle "Add"; }
+    States { Spawn: PEXP ABC 6 Bright; stop; }
+}
+
 // ---- potion: full heal on use (TakePotion -> body = MAXBODY 100) -----------
-class AbyssPotion : Inventory
+class AbyssPotion : AbyssDestructible
 {
     Default
     {
@@ -57,7 +95,7 @@ class AbyssPotion : Inventory
 // ---- bolt / nuke: counted magic ammo (GiveBolt/GiveNuke, max 99) -----------
 // The use-to-fire behaviour (CastBolt stream / CastNuke ring) lands with the
 // combat phase; here they are collectible counters feeding the HUD.
-class AbyssBolt : Inventory
+class AbyssBolt : AbyssDestructible
 {
     Default
     {
@@ -80,7 +118,7 @@ class AbyssBolt : Inventory
     }
     States { Spawn: BOLT ABC 8; loop; }
 }
-class AbyssNuke : Inventory
+class AbyssNuke : AbyssDestructible
 {
     Default
     {
@@ -218,7 +256,30 @@ class AbyssFreezeTime : CustomInventory
 // nukes, random(2) potions) -------------------------------------------------
 class AbyssChest : CustomInventory
 {
-    Default { Inventory.PickupMessage "Treasure!"; +COUNTITEM; }
+    // Also destructible (B_CHEST is in ShootActor's switch, C4_STATE.C:559).
+    // CustomInventory can't share AbyssDestructible's base, so the same rule is
+    // repeated here rather than restructuring a working pickup.
+    Default
+    {
+        Inventory.PickupMessage "Treasure!";
+        +COUNTITEM
+        +SHOOTABLE
+        +NOBLOOD
+        +DONTTHRUST
+        Health 1;
+        Radius 12;
+        Height 24;
+    }
+    override int DamageMobj(Actor inflictor, Actor source, int damage, Name mod,
+                            int flags, double angle)
+    {
+        A_StartSound("abyss/boom", CHAN_AUTO);
+        Spawn("AbyssItemBoom", (pos.x, pos.y, pos.z + 12), ALLOW_REPLACE);
+        if (source && source.player)
+            source.A_Print("Item destroyed");
+        Destroy();
+        return 0;
+    }
     States
     {
     Spawn: CHST A -1; stop;

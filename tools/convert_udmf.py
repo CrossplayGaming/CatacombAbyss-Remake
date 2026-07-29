@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from c3d_common import wall_meaning
+from c3d_common import wall_meaning, data_problem
 
 ROOT = Path(__file__).parent.parent
 LEVELS = ROOT / "build" / "levels"
@@ -110,7 +110,10 @@ def wall_texture(v, light):
     e = _aw().get(str(v))
     if e:
         return e["ew"] if light else e["ns"]
-    return "AW000"                                   # fallback (unmapped tile)
+    data_problem("unmapped wall tile",
+                 f"plane0 value {v} has no texture in abyss_walls.json",
+                 "it would silently render as AW000 (the warp static)")
+    return "AW000"
 
 
 def cell_kind(walls, w, h, x, y, open_set):
@@ -270,8 +273,13 @@ def convert(level: dict, idx: int) -> str:
                        'coop = true; dm = true; }')
         elif o["kind"] == "monster":
             ed = MONSTER_ED.get(o["type"])
-            if ed is None or o["type"] not in IMPLEMENTED_MONSTERS:
+            if ed is None:
+                data_problem("unmapped monster",
+                             f"'{o['type']}' at ({o['x']},{o['y']}) has no "
+                             "DoomEd number -- it would vanish from the map")
                 continue
+            if o["type"] not in IMPLEMENTED_MONSTERS:
+                continue                    # deliberately gated, not a data problem
             skills = DIFF_SKILLS[o["diff"]]
             if not skills:
                 continue                    # hard-band never spawns (game = gd_Normal)
@@ -287,12 +295,19 @@ def convert(level: dict, idx: int) -> str:
                        'skill1 = true; skill2 = true; skill3 = true; '
                        'skill4 = true; skill5 = true; single = true; '
                        'coop = true; dm = true; }')
+        elif o["kind"] == "unknown":
+            data_problem("unrecognized map object",
+                         f"info-plane value {o.get('value')} at "
+                         f"({o['x']},{o['y']}) -- cannot be placed")
         elif o["kind"] == "bonus":
             item = o["item"]
             # scroll1..8 -> 20012..20019 (CatScroll1..8); other bonuses via table
             ed = (20011 + int(item[6:]) if item.startswith("scroll")
                   else BONUS_ED.get(item))
             if ed is None:
+                data_problem("unmapped item",
+                             f"'{item}' at ({o['x']},{o['y']}) has no DoomEd "
+                             "number -- it would vanish from the map")
                 continue
             dx, dy = o["x"] * T + T // 2, (h - o["y"]) * T - T // 2
             out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {ed}; '

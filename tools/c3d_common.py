@@ -16,7 +16,9 @@ Constants come straight from the source (ID_CA.H, GFXE_C3D.H, AUDIOC3D.H).
 Decoders (Huffman / Carmack / RLEW) are the id engine family shared with the
 completed Hovertank port.
 """
+import os
 import struct
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
@@ -167,6 +169,38 @@ PIC_NAMES = {
     152: "RDOOR2", 153: "YDOOR1", 154: "YDOOR2", 155: "GDOOR1", 156: "GDOOR2",
     157: "BDOOR1", 158: "BDOOR2", 159: "ENTERPLAQUE",
 }
+
+class DataError(Exception):
+    """Supplied game data is unrecognized, truncated, or inconsistent."""
+
+
+ALLOW_UNKNOWN = os.environ.get("ABYSS_ALLOW_UNKNOWN") == "1"
+
+
+def data_problem(what, detail, hint=""):
+    """Fail loudly on unrecognized game data instead of skipping it silently.
+
+    Portfolio decision 6. A silent skip produces a build that LOOKS complete and
+    isn't -- a missing monster, item or wall texture simply never appears, with
+    nothing to tell the player. This project already shipped one such build: the
+    wall table failed to load and every wall silently fell back to AW000.
+
+    Escape hatch: ABYSS_ALLOW_UNKNOWN=1 downgrades this to a warning, for a
+    legitimately odd data file. The build then still says, loudly, what got
+    dropped.
+    """
+    msg = f"{what}: {detail}"
+    if hint:
+        msg += f"\n  -> {hint}"
+    if ALLOW_UNKNOWN:
+        print(f"WARNING (ABYSS_ALLOW_UNKNOWN=1) {msg}", file=sys.stderr)
+        return
+    raise DataError(
+        msg + "\n  -> This usually means the game data is a different "
+        "version, modified, or incomplete."
+        "\n  -> Set ABYSS_ALLOW_UNKNOWN=1 to build anyway "
+        "(the listed content WILL be missing from the game).")
+
 
 # sound names (AUDIOABS.H). 34 sounds x 3 banks (PC 0-33, AdLib 34-67,
 # digitized 68-101), then music at 102 (the MUSE header labels it TOOHOT_MUS).
