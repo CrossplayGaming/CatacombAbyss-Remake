@@ -15,6 +15,10 @@ class AbyssPlayer : PlayerPawn
     const TURN_RUN  = 6.0;    // 210 deg/s (3x walk)
     const MOVE      = 10.0;   // 350 u/s — same walking or running
     const MOUSE_TURN_CAP = 8.0;   // clamp for mouse-only turning
+    // analog-stick threshold: below this, treat as no input. GZDoom has
+    // already applied joy_deadzone by the time it reaches the ticcmd, so
+    // this only rejects residual noise (full deflection is ~12800).
+    const STICK_DEADZONE = 1000;
 
     Default
     {
@@ -149,11 +153,21 @@ class AbyssPlayer : PlayerPawn
             A_SetAngle(Angle + turn, SPF_INTERPOLATE);
 
         // --- movement: instant, no inertia; forward == back; Alt/WASD strafe ---
+        // Keyboard sets BOTH a button bit and forwardmove/sidemove; an analog
+        // stick sets ONLY forwardmove/sidemove. Reading buttons alone therefore
+        // left a controller's left stick completely dead. Take either source,
+        // OR'd (never summed, or keyboard would count twice). The original has a
+        // single move speed with no analog ramp, so any deflection past the
+        // deadzone counts as a full press -- faithful, and it makes sticks work.
         double fwd = 0, side = 0;
-        if (cmd.buttons & BT_FORWARD) fwd += speed;
-        if (cmd.buttons & BT_BACK)    fwd -= speed;
-        if (cmd.buttons & BT_MOVERIGHT) side += speed;   // WASD 'D'
-        if (cmd.buttons & BT_MOVELEFT)  side -= speed;   // WASD 'A'
+        bool goFwd   = (cmd.buttons & BT_FORWARD)   || cmd.forwardmove >  STICK_DEADZONE;
+        bool goBack  = (cmd.buttons & BT_BACK)      || cmd.forwardmove < -STICK_DEADZONE;
+        bool goRight = (cmd.buttons & BT_MOVERIGHT) || cmd.sidemove    >  STICK_DEADZONE;
+        bool goLeft  = (cmd.buttons & BT_MOVELEFT)  || cmd.sidemove    < -STICK_DEADZONE;
+        if (goFwd)   fwd  += speed;
+        if (goBack)  fwd  -= speed;
+        if (goRight) side += speed;                      // WASD 'D' / stick right
+        if (goLeft)  side -= speed;                      // WASD 'A' / stick left
         if (strafeMod)                                   // Alt makes arrows strafe
         {
             if (cmd.buttons & BT_RIGHT) side += speed;

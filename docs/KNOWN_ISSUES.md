@@ -39,17 +39,43 @@ halving incoming melee damage as it should.
 **Faithful is not the same as fun.** This wants a real play-test before it goes anywhere near a
 release; see `PLAYTEST-TODO.md`.
 
-### 2. No gamepad button binds — **baseline decision 5 not met**
-`use_joystick` is on so a pad drives the menus, but no per-button game binds exist.
-**Why not fixed:** the engine silently ignores unrecognised key names in `DEFBINDS` — a bogus
-`ZZ_NotAKey` bind loads with no warning — so binds written without a controller attached cannot
-be verified.
-**To close:** attach a controller and bind against the engine's verified names (`Pad_A/B/X/Y`,
-`Pad_Back`, `Pad_Start`, `DPadUp/Down/Left/Right`, `LShoulder`, `RShoulder`, `LThumb`, `RThumb`,
-`LTrigger`, `RTrigger`).
+### 2. Gamepad binds written — **names verified, feel NOT hardware-tested**
+14 binds now ship in `DEFBINDS`. The stated blocker was that the engine drops unrecognised key
+names *silently*, so binds written without a pad could not be verified — that turned out to be
+solvable without hardware:
 
-### 3. Controller disconnect does nothing — **baseline decision 1 not met**
-Unplugging a pad mid-game leaves the game running while the player cannot act.
+**The canary method.** `DEFBINDS` seeds a fresh config and the engine writes recognised binds
+back into it. Bind a real name alongside a deliberately bogus one, seed a clean config, read it
+back: `Pad_A`, `LTrigger`, `DPadUp` were written; `ZZ_NotAKey` vanished. All 14 were then
+confirmed present with their intended actions.
+
+**Still unverified:** only whether the layout feels right in the hand. No pad has driven it.
+
+| Button | Action | Button | Action |
+|---|---|---|---|
+| A | use / open gates | RTrigger | fire |
+| B | drink potion | LTrigger | strafe |
+| X | cast bolt | RShoulder | run (fast turn) |
+| Y | cast nuke | LShoulder | shrink HUD |
+| Start | pause | Back | menu |
+| D-pad | move / turn (digital) | sticks | move / turn (see below) |
+
+**Analog sticks needed a code fix, not just binds.** `MovePlayer` read only digital button bits
+(`BT_FORWARD`…), but a stick reports through `cmd.forwardmove`/`sidemove` — so the left stick
+would have been dead however it was bound. It now takes either source, OR'd (never summed, or
+keyboard would double-count). Deflection past a deadzone counts as a full press, matching the
+original's single move speed. **Scrolls (1-8) are not on the pad** — 8 buttons aren't available.
+
+### 3. Controller disconnect does nothing — **not implementable in ZScript**
+Unplugging a pad mid-game leaves the game running.
+**Why it is not fixed:** the engine exposes no way to detect it. Searching `uzdoom.pk3` for
+every joystick/gamepad/device identifier reachable from ZScript turns up only `JoystickConfig`
+(a per-device *settings* object for the options menu) and `JoystickConfigMenu.SetController` —
+no enumeration, no device count, no connect/disconnect event. Polling presence from ZScript is
+therefore impossible; it needs an engine-side change.
+**Severity is lower than it reads:** the keyboard stays fully live, so a disconnect degrades
+control rather than stranding the player.
+**To close:** an engine patch exposing device state, or accept as a documented limitation.
 
 ### 4. Coverage sweep never run
 Only the fidelity differential has been done here. The blueprint's full sweep (boot, menus,

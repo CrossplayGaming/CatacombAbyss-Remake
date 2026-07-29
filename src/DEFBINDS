@@ -39,3 +39,24 @@ equals sizeup
 kp+ sizeup
 minus sizedown
 kp- sizedown
+
+// --- gamepad -------------------------------------------------------------
+// ⚠ NOT HARDWARE-TESTED. Every key name below was verified to be recognised by
+// the engine (a name it doesn't know is silently dropped from the written
+// config; these all survive), but no physical pad has driven them yet.
+// D-pad is digital movement, which the button-based MovePlayer handles natively;
+// the analog sticks are handled in player.zs (see STICK_DEADZONE).
+Pad_A       +use
+Pad_B       "netevent abyss_heal"
+Pad_X       "netevent abyss_bolt"
+Pad_Y       "netevent abyss_nuke"
+RTrigger    +attack
+LTrigger    +strafe
+RShoulder   +speed
+LShoulder   sizedown
+Pad_Start   pause
+Pad_Back    menu_main
+DPadUp      +forward
+DPadDown    +back
+DPadLeft    +left
+DPadRight   +right

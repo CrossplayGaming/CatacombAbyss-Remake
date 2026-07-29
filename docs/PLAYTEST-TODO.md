@@ -145,6 +145,19 @@ load + data checks) but **not yet play-tested by hand**. Cleared as you confirm.
     from each game's own SFX. **16:9 screens**: title/credits/difficulty/death/
     finale art now stretched full-bleed.
 
+- **GAMEPAD (NEW — nothing here has touched real hardware).** Binds ship and every key name is
+  engine-verified, but no pad has driven them. When you can plug one in, check:
+  - **Left stick moves you at all.** This is the one most likely to be wrong: `MovePlayer` read
+    only digital buttons, so the stick was previously dead; it now digitises stick deflection to
+    the game's single move speed. If the player doesn't move, that fix is the suspect.
+  - Right stick turns (goes through the same path as the mouse, capped).
+  - D-pad moves/turns digitally — this path is the safest, it uses the pre-existing button code.
+  - A use/open · B potion · X bolt · Y nuke · RTrigger fire · LTrigger strafe · RShoulder run ·
+    LShoulder shrink HUD · Start pause · Back menu.
+  - Whether the layout feels right at all — it is a first guess, easy to rearrange in `DEFBINDS`.
+  - **Known gap:** unplugging the pad mid-game does nothing (the engine gives ZScript no way to
+    detect it). Keyboard stays live, so you can still pause and play.
+
 ## 🅿️ Parking lot (future phases)
 - **Original Feel: full-width HUD** (all three games): when orig-feel is ON the
   HUD layouts should also toggle to stretch across the full 4:3 screen bottom
