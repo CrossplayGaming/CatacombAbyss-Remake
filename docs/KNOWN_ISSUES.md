@@ -19,6 +19,9 @@ as of 2026-07-29. Hand play-testing is tracked separately in `PLAYTEST-TODO.md`.
 | No post-hit i-frames | Fixed 8-tic window, `C4_WIZ.C:1672` (f10c4fd) |
 | Focus loss did not pause or mute | Set explicitly, verified from a fresh config (d65f9c7) |
 | Fidelity claim was unprovable (source absent) | GPL source fetched into `reference/` (f7bfe16) |
+| Savegame load replayed the level-1 sunset over the restored game | `WorldEvent.IsSaveGame` check in `atmosphere.zs` (2b45701) |
+| Wet man bubble drift was the last per-frame `A_Chase` | Per-tic, repeated sprite letters (2b45701) |
+| Fresh clone could not build or run the harness | `reference/` now tracked (2b45701) |
 
 ---
 
@@ -54,7 +57,7 @@ settings, save/load, transitions, endgame, platform) has not been run, so there 
 verified / implemented-but-unverified / missing number for this title. The sibling Catacomb 3-D
 sweep found 13 missing items; assume this one is comparable until shown otherwise.
 
-### 5. Wet man's submerged drift still moves per frame
+### 5. ~~Wet man's submerged drift still moves per frame~~ — **FIXED**
 The speed fix converted every `See` state to per-tic `A_Chase`, but the wet man's **Spawn**
 state (the bubble drift toward the player, `A_Chase(null, null)` on 7–8 tic frames) was left
 alone to keep the change bounded. Its drift is therefore still divided by frame duration.
