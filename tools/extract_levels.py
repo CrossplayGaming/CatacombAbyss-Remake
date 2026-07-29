@@ -148,6 +148,13 @@ def main():
                 continue
             m = dict(m)
             m.update(x=idx % width, y=idx // width, value=v)
+            # A pit (warp variant 0) is a LEVEL EXIT: T_Gate reads its destination
+            # from the plane2 high byte one tile below (C4_ACT1.C:455,
+            # gamestate.mapon = spot). Gates (variant 1+) pair within the level
+            # and need no target.
+            if m["kind"] == "warp" and m.get("variant") == 0:
+                below = idx + width
+                m["target"] = (plane2[below] >> 8) if below < n else 0
             objects.append(m)
         doors = extract_doors(plane0, plane2, width, height, tileinfo)
         expwalls = extract_expwalls(plane0, plane2, width, height)

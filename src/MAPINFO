@@ -113,6 +113,7 @@ DoomEdNums
     20033 = "AbyssGemY"
     20034 = "AbyssGemP"
     20035 = "AbyssFreezeTime"
+    20024 = "AbyssWarpGate"      // warp gate (arg0=type) / pit (arg0=0, arg1=target)
     20040 = "AbyssDoor"
     20041 = "AbyssExpWall"
     20060 = "AbyssTomb1"

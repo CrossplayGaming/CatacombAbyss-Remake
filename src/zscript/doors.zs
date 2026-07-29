@@ -104,3 +104,88 @@ class AbyssDoor : AbyssOpenable
         return false;   // expwall: opened by shooting (combat phase), not use
     }
 }
+
+// Warp gates and pits (C4_ACT1.C SpawnWarp :381 / T_Gate :404). Placed by
+// convert_udmf from info-plane values 31-35 and 54:
+//   arg0 == 0  -> the PIT (PITOBJPIC). Touching it leaves the level entirely:
+//                 T_Gate sets playstate = ex_warped and takes the destination
+//                 from the plane2 high byte one tile below (:455). arg1 carries
+//                 that destination, already converted to an engine map number.
+//   arg0 >= 1  -> a GATE (OBJ_WARP1-4PIC, 4 frames). Touching it teleports the
+//                 player to the OTHER gate sharing the same arg0 within this
+//                 level, then thrusts them forward three half-tiles (:441-443)
+//                 so they don't land on it and bounce straight back.
+// The trigger is CheckHandAttack -- a plain bounding-box touch, no keypress.
+class AbyssWarpGate : Actor
+{
+    Default
+    {
+        Radius 20;
+        Height 40;
+        +NOGRAVITY
+        +NOBLOCKMAP         // walk into it; it never blocks
+        +DONTSPLASH
+    }
+
+    const TOUCH = 40.0;     // ob->size + player->size, roughly
+    int cooldown;           // stops an immediate re-trigger on arrival
+
+    override void PostBeginPlay()
+    {
+        Super.PostBeginPlay();
+        if (args[0] == 0)
+            SetStateLabel("Pit");
+        else
+            SetStateLabel("Gate");
+    }
+
+    override void Tick()
+    {
+        Super.Tick();
+        if (cooldown > 0) { cooldown--; return; }
+        let p = players[consoleplayer].mo;
+        if (!p || p.health <= 0 || Distance2D(p) > TOUCH)
+            return;
+
+        if (args[0] == 0)                       // pit: leave the level
+        {
+            if (args[1] >= 1)
+            {
+                p.A_StartSound("abyss/warpup", CHAN_AUTO);
+                Level.ChangeLevel(String.Format("MAP%02d", args[1]), 0, 0);
+            }
+            cooldown = 35;
+            return;
+        }
+
+        // gate: find our pair and teleport there
+        let it = ThinkerIterator.Create("AbyssWarpGate");
+        Actor a;
+        while (a = Actor(it.Next()))
+        {
+            let g = AbyssWarpGate(a);
+            if (g == self || g.args[0] != args[0])
+                continue;
+            p.SetOrigin((g.pos.x, g.pos.y, g.pos.z), false);
+            // three half-tile thrusts forward, as the original does
+            p.SetOrigin(p.Vec3Offset(cos(p.angle) * 96, sin(p.angle) * 96, 0), false);
+            p.A_StartSound("abyss/warp", CHAN_AUTO);
+            g.cooldown = 35;                    // don't bounce back off the pair
+            cooldown = 35;
+            break;
+        }
+    }
+
+    States
+    {
+    Spawn:
+        TNT1 A -1;
+        stop;
+    Gate:
+        WARP ABCD 5;                            // 10 tics @70Hz -> 5 @35Hz
+        loop;
+    Pit:
+        PITT A 3;                               // 6 tics @70Hz -> 3 @35Hz
+        loop;
+    }
+}

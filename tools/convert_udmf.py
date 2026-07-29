@@ -77,6 +77,7 @@ def _aw():
 
 # AbyssDoor / AbyssExpWall thing DoomEd numbers (keep in sync with MAPINFO
 # DoomEdNums) and the behavior codes handed to the ZScript door handler.
+WARP_ED = 20024          # arg0 = variant (0 = pit), arg1 = pit target map
 DOOR_ED = 20040
 EXPWALL_ED = 20041
 TOMB_ED = 20060          # +0/+1/+2 = the three tombstone shapes
@@ -254,8 +255,16 @@ def convert(level: dict, idx: int) -> str:
                        'skill4 = true; skill5 = true; single = true; '
                        'coop = true; dm = true; }')
         elif o["kind"] == "warp":
+            # SpawnWarp (C4_ACT1.C:381): variant 0 = the pit, a LEVEL EXIT whose
+            # destination rides in arg1; variant 1+ = a gate that pairs with the
+            # other gate of the same variant inside this level.
+            variant = o.get("variant", 0)
+            target = 0
+            if variant == 0 and o.get("target") is not None:
+                target = max(1, min(23, o["target"] + 1))   # abyss index -> engine map
             dx, dy = o["x"] * T + T // 2, (h - o["y"]) * T - T // 2
-            out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = 20024; '
+            out.append(f'thing {{ x = {dx}.0; y = {dy}.0; type = {WARP_ED}; '
+                       f'arg0 = {variant}; arg1 = {target}; '
                        'skill1 = true; skill2 = true; skill3 = true; '
                        'skill4 = true; skill5 = true; single = true; '
                        'coop = true; dm = true; }')

@@ -34,6 +34,9 @@ SPRITE_MAP = {
     135: ("GEMY", "A"), 136: ("GEMY", "B"),
     137: ("GEMP", "A"), 138: ("GEMP", "B"),
     47: ("TOMB", "A"), 48: ("TOMB", "B"), 49: ("TOMB", "C"),      # tombstone scenery
+    66: ("WARP", "A"), 67: ("WARP", "B"),                         # warp gate, 4 frames
+    68: ("WARP", "C"), 69: ("WARP", "D"),
+    119: ("PITT", "A"),                                           # pit (level exit)
     120: ("FTIM", "A"), 121: ("FTIM", "B"),                       # freeze-time bonus
     139: ("SCRL", "A"),                                           # scroll
     140: ("CHST", "A"),                                           # treasure chest
